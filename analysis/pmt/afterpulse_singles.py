@@ -27,6 +27,7 @@ Do not use runs or intervals with known signal-line problems (PMT A: 3785, 4232 
 import argparse, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+from pulse import find_pulses
 
 PC_PER_ADC_SAMPLE = 0.488e-3 * 2e-9 / 50 * 1e12
 PRE0, PRE_GAP = 10, 40                 # pre-trigger window [PRE0, pos - PRE_GAP) samples
@@ -35,23 +36,6 @@ NPE_BIG = 30.0                         # "large pulse": npe >= this, or saturate
 DT = np.logspace(-0.5, 3.5, 41)        # time since last large pulse [us]
 DT_FLAT = 100.0                        # flat region for the single-pulse rate [us]
 QB = np.arange(-20.0, 400.0, 4.0)      # pulse charge histogram [ADC x sample]
-
-
-def _pulses(seg, thr):
-    """(record index, peak sample, charge) of local maxima >= thr in each row of seg (2D)."""
-    s = seg
-    m = (s[:, 1:-1] >= thr) & (s[:, 1:-1] >= s[:, :-2]) & (s[:, 1:-1] > s[:, 2:])
-    r, k = np.nonzero(m)
-    k = k + 1
-    if len(r):                          # keep one peak per 6 samples (largest first not needed: SPE ~7 samples wide)
-        keep = np.ones(len(r), bool)
-        same = (r[1:] == r[:-1]) & (k[1:] - k[:-1] < 6)
-        keep[1:][same] = False
-        r, k = r[keep], k[keep]
-    n = s.shape[1]
-    idx = np.clip(k[:, None] + np.arange(-4, 12)[None], 0, n - 1)
-    q = s[r[:, None], idx].sum(1)
-    return r, k, q
 
 
 def count_file(args):
@@ -105,14 +89,14 @@ def count_file(args):
                 h[key + "_npe"] = np.bincount(b[inb], weights=lnpe[inb], minlength=nb)
                 for it, thr in enumerate(THRS):
                     for sign, sg in (("pos", 1), ("neg", -1)):
-                        r, k, q = _pulses(sg * seg, thr)
+                        r, k, q = find_pulses(sg * seg, thr)
                         sel = inb[r]
                         h[f"{key}_{sign}{it}_n"] = np.bincount(b[r[sel]], minlength=nb)
                         h[f"{key}_{sign}{it}_q"] = np.bincount(b[r[sel]], weights=q[sel], minlength=nb)
         # flat-region charge spectra (unbiased sample), for the SPE check
         flat = quiet & (et == 2) & (dt > DT_FLAT)
         for sign, sg in (("pos", 1), ("neg", -1)):
-            r, k, q = _pulses(sg * seg[flat], THRS[0])
+            r, k, q = find_pulses(sg * seg[flat], THRS[0])
             h[f"qspec_{sign}"] = np.histogram(q, QB)[0]
         h["flat_nrec"] = int(flat.sum())
         res[c] = h

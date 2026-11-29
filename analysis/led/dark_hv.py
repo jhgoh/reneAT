@@ -29,8 +29,8 @@ import argparse, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pmt"))
-from afterpulse_singles import _pulses, QB  # noqa: E402
+from pulse import find_pulses, parity_baseline
+QB = np.arange(-20.0, 400.0, 4.0)      # pulse charge histogram [ADC x sample], as in analysis/pmt/afterpulse_singles.py
 
 WIN = (20, 330)                   # samples before the LED pulse
 THRS = (5.0, 8.0)                 # ADC; 3 ADC is dominated by noise fakes (> 700 kHz)
@@ -43,7 +43,7 @@ VARIANTS = ("all", "veto", "indep")
 def _variants(seg, other, thr, veto, tau):
     """Pulse counts of seg for the variants: (all, veto, indep), and the indep count region length [samples]."""
     n, L = seg.shape
-    r, k, q = _pulses(seg, thr)
+    r, k, q = find_pulses(seg, thr)
     ro, ko, _ = other
     cum = np.zeros((n, L + 2), np.int32)                   # cum[:, j] = other-PMT pulses in [0, j)
     np.add.at(cum, (ro, ko + 1), 1); cum = np.cumsum(cum, 1)
@@ -64,15 +64,13 @@ def count(args):
     seg = []
     for c in (0, 1):
         w = prd.waveform(a, c)
-        be = np.median(w[:, lo:hi:2], 1); bo = np.median(w[:, lo + 1:hi:2], 1)
-        ws = w - np.where((np.arange(w.shape[1]) % 2 == 0)[None], be[:, None], bo[:, None])
-        seg.append(ws[:, lo:hi])
+        seg.append(parity_baseline(w, lo, hi)[:, lo:hi])
     ok = (np.abs(seg[0]).max(1) < 200) & (np.abs(seg[1]).max(1) < 200)
     seg = [s[ok] for s in seg]
     veto, tau = int(round(VETO_NS / 2)), int(round(TAU_NS / 2))
     out = {"n": int(ok.sum())}
     for thr in THRS:
-        pos = [_pulses(s, thr) for s in seg]
+        pos = [find_pulses(s, thr) for s in seg]
         for c in (0, 1):
             (pa, pv, pi), qp = _variants(seg[c], pos[1 - c], thr, veto, tau)
             (ma, mv, mi), _ = _variants(-seg[c], pos[1 - c], thr, veto, tau)
