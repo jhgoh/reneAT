@@ -15,7 +15,7 @@ reneAT에서 재서 renesim(MC)에 넘긴 값을 한곳에 모읍니다. 값이 
 | PMT dark rate, 광전자 rate(MC 입력) | A 7.9, B 17.3 kHz (데이터 효율로 나눔) | 위 두 줄 | renesim #128은 MC 세기로 A 7.9, B 18.4 kHz. B는 MC SPE 높이가 조금 낮을 가능성(≥ 8/≥ 5 비 MC 0.43, 데이터 0.48–0.50) |
 | singles(LS 뒤 단일 광전자 배경), 센 값(≥ 5 ADC) | 2026-04 A 128, B 214; 05 A 163, B 266; 06 A 207, B 348 kHz | SADC 트리거 기록 트리거 앞 창, `analysis/pmt/afterpulse_singles.py` | 넘김. 배경을 모사하지 않는 MC의 런별 무작위 hit. 광전자 rate는 효율로 나눔(06: A 약 295, B 약 440) |
 | afterpulse 1–20 us | A 0.6–0.74, B 5.8–7.1 %/p.e.; 봉우리 A 약 2, 13 us, B 약 4–5, 14 us; 0.3–1 us ≤ 0.05 % | 큰 펄스 뒤, `analysis/pmt/afterpulse_singles.py` | 요약만 넘김. 시간 분포는 json. MC 입력 형식(PMTINFO afterpulse) 정리 전 |
-| SPE 평균 모양 | 피크 기준 −20 ~ +178 ns, 2 ns 표. 40–90 ns 꼬리 A 2.5 %, B 1.6 % | in-situ 고립 펄스, `analysis/pmt/spe_shape.py` | v1 넘김(A 꼬리 2.0 %, 짝/홀 잡음 가짜 섞임). **v2(`~/work/RENE/spe_shape_reneAT_2026-11-29_v2.json`) 아직 안 넘김** |
+| SPE 평균 모양 | 피크 기준 −20 ~ +178 ns, 2 ns 표. 40–90 ns 꼬리 A 2.5 %, B 1.6 % | in-situ 고립 펄스, `analysis/pmt/spe_shape.py` | v1 넘김(A에 짝/홀 잡음 가짜 섞임: FWHM 10 ns, 꼬리 2.0 %) → v2(`~/work/RENE/spe_shape_reneAT_2026-11-29_v2.json`, A FWHM 14 ns) 인계 문서 작성(`handoff_renesim_spe_v2_2026-11-29.md`) |
 | late pulse | renesim 기본값 1 %, 100 ns(PTEP 벤치 값), σ 5 ns는 가정값 | — | reneAT 참고: 2025 레이저 PMT A 1700 V에서 85–115 ns 대략 0.2 % 이하(`analysis/laser/h2025c.py`, 상한) |
 | A−B 시간차 폭(참고) | 1 p.e. 2.7, 10 p.e. 0.9, 70 p.e. 0.2, ≥ 400 p.e. 0.09 ns | 2025 레이저, `analysis/laser/h2025a.py` | 넘김(참고) |
 | 큰 신호 압축(참고) | A 측정/기대 13k 0.98, 23k 0.90, 41k 0.77, 66k 0.65 ADC×샘플 | 2025 레이저, 모니터 대비, `analysis/laser/h2025a.py` | 넘김(참고, 2026 확인 전) |
@@ -34,4 +34,4 @@ reneAT에서 재서 renesim(MC)에 넘긴 값을 한곳에 모읍니다. 값이 
 | 2026-11-29 | "late pulse 1 %는 측정값 아님" 철회: PTEP 벤치 값, σ만 가정값 | `handoff_renesim_laser` |
 | 2026-11-29 | dark MC 입력 A 6.3, B 14.4 → A 7.9, B 17–18 kHz: 문턱 효율을 SPE 가우스 가정(0.87, 0.95)에서 측정(0.70, 0.79)으로 | `handoff_renesim_darkrate` → `handoff_reneAT_laser_reply`, `handoff_renesim_threshold` |
 | 2026-11-29 | SPE 꼬리: renesim "0.2 % 이하"는 기선 잡는 법 문제로 renesim이 철회. 약 2 %, LS 빛 아님 | `handoff_renesim_laser`, `handoff_reneAT_laser_reply` |
-| 2026-11-29 | SPE 모양 표 v1 → v2(피크 선택에 짝/홀 기선) | 아직 안 넘김 |
+| 2026-11-29 | SPE 모양 표 v1 → v2(피크 선택에 짝/홀 기선). A FWHM 10 → 14 ns, 꼬리 2.0 → 2.5 %, B 그대로 | `handoff_renesim_spe_v2` |

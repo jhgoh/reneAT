@@ -165,7 +165,7 @@
 ## 8. MC 튜닝 (renesim)
 - [ ] 광량, kB, 광학, PMT·회로 응답을 위 결과로 맞춤
 - renesim에 넘긴 값과 정정 이력: `doc/mc_inputs.md`. 넘긴 것: gain, 문턱 효율, 독립 dark rate(센 값 A 5.5, B 13.7 kHz; MC 입력 A 7.9, B 17–18 kHz), singles, afterpulse 1–20 us 요약, SPE 평균 모양, 레이저 참고값(A−B 시간 폭, 큰 신호 압축, late pulse 상한)
-  - [ ] SPE 모양 표 v2 넘기기(v1은 A에 짝/홀 잡음 가짜가 섞여 꼬리가 낮게 나옴)
+  - [x] SPE 모양 표 v2 인계 문서 작성(`handoff_renesim_spe_v2_2026-11-29.md`). v1은 A에 짝/홀 잡음 가짜가 섞여 A 펄스가 좁고(FWHM 10 대 14 ns) 꼬리가 낮게 나옴
   - [ ] dark 펄스 묶음(같은 PMT 안 수백 ns 상관): 확률과 시간 분포를 모델로 정리
   - [ ] afterpulse 시간 분포를 MC 입력 형식(PMTINFO afterpulse)으로
   - [ ] 큰 신호 비선형(2026)
