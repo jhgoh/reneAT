@@ -15,3 +15,12 @@ Y2026A 결과(2026-11-27): A β 5.96, 1680 V에서 6.15×10⁶ = 0.98 pC. B β 6
 
 창 설정은 Y2026A LED 설정(`LED_PMT_gain_check.config`: 1008샘플 기록, LED 동기 트리거 FADC ch3, LED 펄스 약 366번 샘플)에 맞춘 것입니다.
 다른 데이터셋에 쓰기 전에 확인하세요.
+
+## `dark_hv.py`: LS 전 PMT dark rate vs HV
+- LED 런의 LED 앞 구간(샘플 20–330, 약 620 ns)에서 단일 펄스를 세요. 세는 방법은 `analysis/pmt/afterpulse_singles.py`와 같아요(높이 ≥ 5, 8 ADC, 뒤집은 파형으로 노이즈 가짜 제외).
+- 운전 HV 근처(기본 1550–1850 V)를 R = k·HV^n으로 맞춰 운전 HV 값을 구해요. ADC 고정 문턱이라 스캔 전체는 거듭제곱 하나로 안 맞아요.
+- 2026-03 결과(≥ 5 ADC): A 11.1 kHz(1680 V), B 21.8 kHz(1642 V). 물리 런의 singles(LS 넣은 뒤)는 이보다 10배 넘게 커요.
+
+```
+analysis/led/dark_hv.py --out DIR      # OMP_NUM_THREADS=1 권장, 약 30초
+```

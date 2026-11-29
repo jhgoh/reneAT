@@ -5,7 +5,7 @@
 
 | 디렉토리 | 런 | 정하는 것 | 상태 |
 |---|---|---|---|
-| `led/` | LED(HV 스캔, SPE 런) | PMT gain, 운전 HV gain | `gain.py` |
+| `led/` | LED(HV 스캔, SPE 런) | PMT gain, 운전 HV gain, LS 전 PMT dark rate vs HV | `gain.py`, `dark_hv.py` |
 | `pmt/` | 물리 런(소스 없음) | 단일 광전자 배경 rate(singles), afterpulse 1–20 us | `afterpulse_singles.py` |
 | `source/` | 선원 런 | 에너지 척도, 분해능, 위치 응답 | 3–5단계에서 추가 |
 | `veto/` | veto 테스트 런 | 패널 효율·문턱, 채널 맵 | 8단계에서 추가 |
