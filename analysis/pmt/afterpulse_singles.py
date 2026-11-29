@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Physics runs: single-pulse rate (dark + single photons from the LS) and afterpulses 1-30 us after large pulses.
+"""Physics runs: single-p.e. background rate ("singles": PMT dark counts + single photons from the detector, mostly
+the LS) and afterpulses 1-30 us after large pulses. Not a dark rate: the PMT dark rate alone is measured without LS.
 
 Records are only written when something triggers, so "is there a small pulse at time t?" can only be asked in the
 pre-trigger window of each record (samples [PRE0, trigger - PRE_GAP), ~290 ns). Two samples:
@@ -17,8 +18,8 @@ inverted waveform gives the noise fakes, which are subtracted. Pulse charge = su
 npe of the large pulse = charge in [trigger-100, trigger+150) / SPE, SPE from analysis/led/gain.py (--spe-pc).
 
 Run after `source reneAT/setup.sh`:
-    analysis/pmt/afterpulse_dark.py --runs 4226 4227 4228 4230 4231 --out DIR
-Outputs in DIR: afterpulse_dark.json (result), afterpulse_dark.png. Partial counts cached in DIR/counts.npz
+    analysis/pmt/afterpulse_singles.py --runs 4226 4227 4228 4230 4231 --out DIR
+Outputs in DIR: afterpulse_singles.json (result), afterpulse_singles.png. Partial counts cached in DIR/counts.npz
 (--replot re-draws from the cache).
 
 Do not use runs or intervals with known signal-line problems (PMT A: 3785, 4232 subruns 9-18, 4234-4379).
@@ -191,7 +192,7 @@ def analyse(tot, outdir, label):
                 a.set_yscale("log"); a.set_ylim(0.5, None); a.set_xlabel("pulse charge [ADC x sample], 16 samples")
                 a.set_title(f"PMT {'AB'[c]}: single-pulse charge (>= {thr:g} ADC)"); a.legend(fontsize=8)
         res["pmt"]["AB"[c]] = r
-    fig.tight_layout(); fig.savefig(os.path.join(outdir, "afterpulse_dark.png"), dpi=60); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(outdir, "afterpulse_singles.png"), dpi=60); plt.close(fig)
     return res
 
 
@@ -228,7 +229,7 @@ def main():
             print(f"{len(bad)} unreadable files")
     res = analyse(tot, a.out, label)
     res["runs"] = a.runs; res["spe_pc"] = a.spe_pc
-    json.dump(res, open(os.path.join(a.out, "afterpulse_dark.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(a.out, "afterpulse_singles.json"), "w"), indent=1)
     for p, r in res["pmt"].items():
         for k, v in r.items():
             print(f"PMT {p} {k}: single-pulse rate {v['single_pulse_rate_khz']:.1f} +- {v['err_khz']:.1f} kHz "

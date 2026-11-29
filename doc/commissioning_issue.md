@@ -99,11 +99,11 @@
     - 런 시트에는 6/14 전후로 A 신호선 관련 기록이 없음(4231부터 트리거 논리 "coincidence with 100ns, TLT1X2"만 바뀜). 케이블이 느슨해진 것 같은 현장 문제였는지 확인 필요
     - 4383 이후는 "VETO detector only" 런이라 내부 검출기 신호가 없음. 앞에서 "4385부터 A 노이즈 회복"이라 본 것은 회복이 아니라 내부 PMT 데이터가 없어서일 수 있음. 회복 여부는 내부 검출기를 다시 받은 런에서 확인해야 함
 - [ ] A·B 상대 시간: 앞쪽 가장자리 기준 같음(1단계). 시간 분포의 폭, 런별 변화는 아직
-- [x] **단일 펄스 rate(dark rate)와 afterpulse 1–20 us** (`analysis/pmt/afterpulse_dark.py`, 2026-11-29)
+- [x] **단일 광전자 배경 rate(singles)와 afterpulse 1–20 us** (`analysis/pmt/afterpulse_singles.py`, 2026-11-29). singles = PMT 자체 dark count + 검출기(주로 LS)에서 오는 단일 광자. dark rate(센서 자체)는 LS 전 데이터로 따로 봄
   - 방법: SADC만으로 트리거된 기록(EventType 2)의 트리거 앞 창(약 290 ns)을 표본으로 씀. 내부 PMT와 무관하게 뽑힌 표본이라 치우침이 없음. 펄스는 짝/홀 baseline 위 높이 ≥ 5(또는 8) ADC인 극대, 뒤집은 파형의 같은 수(노이즈 가짜)를 뺌
   - 각 기록마다 그 채널의 마지막 큰 펄스(≥ 30 p.e. 또는 포화) 뒤 시간을 셈. 100 us 넘게 떨어진 곳의 rate = 단일 펄스 rate, 그보다 가까운 곳의 초과분을 큰 펄스의 p.e.로 나눈 것 = afterpulse 밀도
   - 단일 펄스 전하 분포가 SPE 피크(약 45 ADC×샘플 ≈ 0.88 pC)를 보이고 가짜는 1–5 kHz: 실제 단일 광전자
-  - 결과(≥ 5 ADC). 결과 json과 그림은 `cache/analysis/pmt/afterpulse_dark_*`
+  - 결과(≥ 5 ADC). 결과 json과 그림은 `cache/analysis/pmt/afterpulse_singles_*`
 
     | 런 | 시기 | A rate | B rate | A afterpulse 1–20 us | B afterpulse 1–20 us |
     |---|---|---|---|---|---|
@@ -113,7 +113,7 @@
 
   - afterpulse: 시간 분포에 봉우리가 있고(A 약 2, 13 us, B 약 4–5, 14 us) 약 20 us에서 끝남. 이온 afterpulse로 보임. B가 A의 약 10배. ≥ 8 ADC로 세면 약 절반(A 0.3–0.5 %, B 3.2–4.1 %). 0.3–1 us는 0.05 % 이하
   - 단일 펄스 rate는 4월 → 6월에 A, B 모두 약 1.6배로 늘어남. LS 잔광이면 줄어야 하므로 다른 원인(온도, 라돈 등). 환경 자료와 맞춰 볼 것(9단계)
-  - LS를 넣기 전(2026-03 LED 런 3648·3743, LED 앞 구간, 같은 방법 ≥ 5 ADC, 1700 V)의 PMT 자체 dark rate: A 약 11–12 kHz, B 약 24 kHz. LS를 넣은 뒤는 그 15배 안팎이고, SPE 피크가 있는 실제 단일 광전자
+  - LS를 넣기 전(2026-03 LED 런 3648·3743, LED 앞 구간, 같은 방법 ≥ 5 ADC, 1700 V)의 PMT 자체 dark rate: A 약 11–12 kHz, B 약 24 kHz. LS를 넣은 뒤 singles는 그 15배 안팎이고, SPE 피크가 있는 실제 단일 광전자
   - 시간 변화(B, 같은 방법. 4월 초 런은 SADC 표본이 없어 FADC 트리거 기록의 평평한 구간으로 셈): 3785(LS 주입 직후) 515 kHz → 4월 초 250–540 kHz로 크게 오르내림 → 04-14 약 205 kHz(최저) → 05-02 약 260 → 06-12 약 347 kHz
   - 13일짜리 런 4099(05-02 ~ 05-15, subrun 시각은 RAW 파일 시각): rate가 일정(±2 %)하고 하루 시간대에 따른 변화가 1 % 이하. 바깥 빛이 새는 것이나 며칠 단위로 줄어드는 잔광은 아님. 원인은 아직 모름(LS·아크릴 자체 발광, 온도 등). 환경 자료와 맞춰 볼 것
   - 기록 하나의 데드타임(약 1.1 us) 때문에 1 us 안쪽은 이 방법으로 못 봄
