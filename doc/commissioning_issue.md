@@ -161,7 +161,7 @@
   - [x] gain(SPE 전하): LED, A 0.98, B 1.14 pC (1단계) / 인계 전
   - [x] PMT 독립 dark rate: LS 전 LED 런, 운전 HV에서 A 약 5.5, B 약 13.7 kHz (`analysis/led/dark_hv.py`). 문턱 효율 보정한 MC 입력 A 약 6.3, B 약 14.4 kHz / 인계 문서 `handoff_renesim_darkrate_2026-11-29.md`(앞선 "dark rate 170–480 kHz" 정정 포함)
   - [x] singles(LS 뒤 단일 광전자 배경): 시기별 A 128–207, B 214–348 kHz (`analysis/pmt/afterpulse_singles.py`). 배경을 따로 모사하지 않는 MC에서는 런별 random hit 입력. 같은 세기 방법을 MC에 돌려 ≥ 5, 8 ADC rate를 맞추는 방식 제안 / 같은 인계 문서에 요약
-  - [x] afterpulse 1–20 us: 확률(A 0.6–0.74, B 5.8–7.1 %/p.e.)과 시간 분포 / 인계 전
+  - [x] afterpulse 1–20 us: 확률(A 0.6–0.74, B 5.8–7.1 %/p.e.)과 시간 분포 / 같은 인계 문서에 요약(시간 분포 자세한 값은 json)
   - [ ] dark 펄스 묶음(같은 PMT 안 수백 ns 상관): 확률과 시간 분포를 모델로 정리
   - [ ] late pulse, prepulse, 1 us 안 afterpulse: LED가 느려서 못 잼. 빠른 광원 필요. 그 전까지 MC 기본값 0 또는 가정값 표시
   - [ ] SPE 모양 꼬리: reneAT 약 60 ns 뒤 3 % 봉우리 vs renesim 0.2 % 이하. renesim 방식으로 다시 재서 맞출 것
