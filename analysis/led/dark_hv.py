@@ -83,6 +83,29 @@ def count(args):
     return out
 
 
+def rates(oo):
+    """Rates [kHz] per PMT, threshold and variant from the per-file counts oo (random losses corrected)."""
+    L = (WIN[1] - WIN[0]) * 2e-3                                          # us
+    Li = L - TAU_NS * 1e-3                                                # us, indep count region
+    row = {}
+    n = sum(o["n"] for o in oo)
+    S = lambda k: sum(o[k] for o in oo)
+    for thr in THRS:
+        raw = [(S(f"p{c}_{thr:g}_all") - S(f"m{c}_{thr:g}_all")) / n / L for c in (0, 1)]       # per us
+        for c in (0, 1):
+            acc = np.exp(raw[1 - c] * (2 * VETO_NS + 2) * 1e-3)       # 1 / P(no other-PMT pulse in the veto window)
+            d = {}
+            for v, Lv in zip(VARIANTS, (L, L, Li)):
+                p, m = S(f"p{c}_{thr:g}_{v}"), S(f"m{c}_{thr:g}_{v}")
+                f = 1.0 if v == "all" else acc
+                rate = (p - m) / n / Lv * f
+                if v == "indep":
+                    rate *= np.exp(rate * TAU_NS * 1e-3)              # Poisson pulses preceded within TAU
+                d[v] = {"rate_khz": rate * 1e3, "err_khz": np.sqrt(p + m) / n / Lv * f * 1e3, "fake_khz": m / n / Lv * 1e3}
+            row[f"{'AB'[c]}_{thr:g}"] = d
+    return row
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dataset", default="Y2026A")
@@ -93,12 +116,23 @@ def main():
     ap.add_argument("--files-per-run", type=int, default=3)
     ap.add_argument("--nmax", type=int, default=30000)
     ap.add_argument("--jobs", type=int, default=32)
+    ap.add_argument("--files", nargs="+", metavar="PRD",
+                    help="count these PRD-format files (e.g. renesim MC) as one sample instead of the LED runs; no fit. "
+                         "The window is samples 20-330 of each record, so the records must have no signal there")
     a = ap.parse_args()
     import prd, runsheet
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     os.makedirs(a.out, exist_ok=True)
+    if a.files:
+        with ProcessPoolExecutor(a.jobs) as ex:
+            row = rates(list(ex.map(count, [(f, a.nmax) for f in a.files])))
+        res = {"files": a.files, "window_samples": WIN, "veto_ns": VETO_NS, "tau_ns": TAU_NS, "rates": row}
+        json.dump(res, open(os.path.join(a.out, "dark_files.json"), "w"), indent=1)
+        for k, d in row.items():
+            print(f"PMT {k} ADC: " + ", ".join(f"{v} {x['rate_khz']:.2f} +- {x['err_khz']:.2f} kHz" for v, x in d.items()))
+        return 0
     sh = runsheet.RunSheet()
     runs = [r for r in sh.runs(dataset=a.dataset) if sh[r]["type"] == "LED" and sh[r]["source"] in SOURCES]
     jobs = []
@@ -110,29 +144,13 @@ def main():
         jobs += [(r, f) for f in fs[:a.files_per_run]]
     with ProcessPoolExecutor(a.jobs) as ex:
         outs = list(ex.map(count, [(f, a.nmax) for _, f in jobs]))
-    L = (WIN[1] - WIN[0]) * 2e-3                                          # us
-    Li = L - TAU_NS * 1e-3                                                # us, indep count region
     rows = []
     for r in runs:
         oo = [o for (rr, _), o in zip(jobs, outs) if rr == r]
         if not oo:
             continue
         row = {"run": r, "source": sh[r]["source"], "hv": [float(sh[r]["PMT-A HV (V)"]), float(sh[r]["PMT-B HV (V)"])]}
-        n = sum(o["n"] for o in oo)
-        S = lambda k: sum(o[k] for o in oo)
-        for thr in THRS:
-            raw = [(S(f"p{c}_{thr:g}_all") - S(f"m{c}_{thr:g}_all")) / n / L for c in (0, 1)]       # per us
-            for c in (0, 1):
-                acc = np.exp(raw[1 - c] * (2 * VETO_NS + 2) * 1e-3)       # 1 / P(no other-PMT pulse in the veto window)
-                d = {}
-                for v, Lv in zip(VARIANTS, (L, L, Li)):
-                    p, m = S(f"p{c}_{thr:g}_{v}"), S(f"m{c}_{thr:g}_{v}")
-                    f = 1.0 if v == "all" else acc
-                    rate = (p - m) / n / Lv * f
-                    if v == "indep":
-                        rate *= np.exp(rate * TAU_NS * 1e-3)              # Poisson pulses preceded within TAU
-                    d[v] = {"rate_khz": rate * 1e3, "err_khz": np.sqrt(p + m) / n / Lv * f * 1e3, "fake_khz": m / n / Lv * 1e3}
-                row[f"{'AB'[c]}_{thr:g}"] = d
+        row.update(rates(oo))
         rows.append(row)
     res = {"dataset": a.dataset, "window_samples": WIN, "veto_ns": VETO_NS, "tau_ns": TAU_NS, "fit_range_v": a.fit_range, "op_hv": a.op_hv, "runs": rows, "pmt": {}}
     fig, ax = plt.subplots(1, 2, figsize=(15, 5.5))

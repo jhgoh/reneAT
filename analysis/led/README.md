@@ -29,4 +29,5 @@ Y2026A 결과(2026-11-27): A β 5.96, 1680 V에서 6.15×10⁶ = 0.98 pC. B β 6
 
 ```
 analysis/led/dark_hv.py --out DIR      # OMP_NUM_THREADS=1 권장, 약 30초
+analysis/led/dark_hv.py --out DIR --files mc/*.root   # PRD 형식 파일(renesim MC 등)을 한 표본으로 셈, 맞춤 없음 → DIR/dark_files.json
 ```
