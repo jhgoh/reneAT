@@ -18,12 +18,13 @@ reneAT에서 재서 renesim(MC)에 넘긴 값을 한곳에 모읍니다. 값이 
 | SPE 평균 모양 | 피크 기준 −20 ~ +178 ns, 2 ns 표. 40–90 ns 꼬리 A 2.5 %, B 1.6 % | in-situ 고립 펄스, `analysis/pmt/spe_shape.py` | v1 넘김(A에 짝/홀 잡음 가짜 섞임: FWHM 10 ns, 꼬리 2.0 %) → v2(`~/work/RENE/spe_shape_reneAT_2026-11-29_v2.json`, A FWHM 14 ns) 인계 문서 작성(`handoff_renesim_spe_v2_2026-11-29.md`) |
 | late pulse | renesim 기본값 1 %, 100 ns(PTEP 벤치 값), σ 5 ns는 가정값 | — | reneAT 참고: 2025 레이저 PMT A 1700 V에서 85–115 ns 대략 0.2 % 이하(`analysis/laser/h2025c.py`, 상한) |
 | A−B 시간차 폭(참고) | 1 p.e. 2.7, 10 p.e. 0.9, 70 p.e. 0.2, ≥ 400 p.e. 0.09 ns | 2025 레이저, `analysis/laser/h2025a.py` | 넘김(참고) |
-| 큰 신호 압축(참고) | A 측정/기대 13k 0.98, 23k 0.90, 41k 0.77, 66k 0.65 ADC×샘플 | 2025 레이저, 모니터 대비, `analysis/laser/h2025a.py` | 넘김(참고, 2026 확인 전) |
+| 큰 신호 압축(2025 레이저, 철회) | A 측정/기대 13k 0.98, 23k 0.90, 41k 0.77, 66k 0.65 ADC×샘플 | 2025 레이저, 모니터 대비, `analysis/laser/h2025a.py` | 넘김(참고) → **2026 기준으로 쓰지 않음**(2026 A는 높이 2700까지 거의 그대로, `handoff_renesim_linearity_2026-11-30.md`) |
+| 2026 큰 신호 압축 | B 높이 약 2300 ADC부터: B FWHM 49 → 61–64 ns, 높이/전하 −15 %, Q_B/Q_A −8 %(N 3600–4500 p.e.). A는 FWHM 48 → 51 ns. Th232 2.6 MeV까지 약 2 % 안 | 선원 런 펄스 모양, `doc/commissioning/stage3/linearity/` (8ba2a8a) | 넘김(확인, `handoff_renesim_linearity_2026-11-30.md`; renesim도 4230에서 같은 것 봄). 보정 곡선 전 |
 
 ## 아직 없는 것
 - 묶음(상관) dark 펄스의 확률·시간 분포
 - prepulse, 1 us 안 afterpulse(2026 셋업)
-- 2026 셋업의 큰 신호 비선형: B 높이 약 2300 ADC 위 압축 확인(`doc/commissioning/stage3/linearity/`), 보정 곡선은 아직. 넘기지 않음
+- 2026 B 큰 신호 압축의 보정 곡선(높이별 손실)
 - 런별 조건값(짝/홀 offset, 8샘플 패턴, F_Pedestal과 실효 문턱, 노이즈): 9단계 표
 - A·B 동시 빛(LS 전 약 2–5 kHz): PMT 값이 아니라 검출기 배경
 
@@ -35,3 +36,4 @@ reneAT에서 재서 renesim(MC)에 넘긴 값을 한곳에 모읍니다. 값이 
 | 2026-11-29 | dark MC 입력 A 6.3, B 14.4 → A 7.9, B 17–18 kHz: 문턱 효율을 SPE 가우스 가정(0.87, 0.95)에서 측정(0.70, 0.79)으로 | `handoff_renesim_darkrate` → `handoff_reneAT_laser_reply`, `handoff_renesim_threshold` |
 | 2026-11-29 | SPE 꼬리: renesim "0.2 % 이하"는 기선 잡는 법 문제로 renesim이 철회. 약 2 %, LS 빛 아님 | `handoff_renesim_laser`, `handoff_reneAT_laser_reply` |
 | 2026-11-29 | SPE 모양 표 v1 → v2(피크 선택에 짝/홀 기선). A FWHM 10 → 14 ns, 꼬리 2.0 → 2.5 %, B 그대로 | `handoff_renesim_spe_v2` |
+| 2026-11-30 | 2025 레이저 큰 신호 압축(A 23k ADC×샘플 0.90 등)을 2026 기준에서 뺌: 2026 선원 런에서 A는 높이 2700까지 거의 그대로, 눌리는 것은 B(높이 약 2300부터). 압축은 전하가 아니라 높이로 판단 | `handoff_renesim_linearity_2026-11-30.md` |

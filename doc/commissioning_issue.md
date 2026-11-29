@@ -169,7 +169,7 @@
   - [x] SPE 모양 표 v2 인계 문서 작성(`handoff_renesim_spe_v2_2026-11-29.md`). v1은 A에 짝/홀 잡음 가짜가 섞여 A 펄스가 좁고(FWHM 10 대 14 ns) 꼬리가 낮게 나옴
   - [ ] dark 펄스 묶음(같은 PMT 안 수백 ns 상관): 확률과 시간 분포를 모델로 정리
   - [ ] afterpulse 시간 분포를 MC 입력 형식(PMTINFO afterpulse)으로
-  - [ ] 큰 신호 비선형(2026): B 압축 시작 높이와 모양 변화 확인함(`doc/commissioning/stage3/linearity/`), 보정 곡선·인계 전
+  - [ ] 큰 신호 비선형(2026): B 압축 시작 높이와 모양 변화 확인, 2025 레이저 압축 참고값 철회(`handoff_renesim_linearity_2026-11-30.md`). 보정 곡선은 아직
   - [ ] 런별 조건값: 짝/홀 offset, 8샘플 패턴, F_Pedestal과 실효 문턱, 노이즈(9단계 표)
   - [ ] LS 전 A·B 동시 빛(약 2–5 kHz): PMT 값이 아니라 검출기 배경. 출처 확인(7단계)
 

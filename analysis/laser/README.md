@@ -18,5 +18,6 @@ analysis/laser/h2025c.py --out DIR      # h2025c.json, h2025c.png
 analysis/laser/h2025a.py --out DIR      # h2025a.json, h2025a.png
 ```
 
-## 아직 없는 것
-- 2026 셋업의 선형성: 밝은 LED 선형성 런(운전 HV, 약 3000 p.e.까지, 선형 기준 신호) 또는 2026 소스·뮤온 데이터.
+## 2026과의 비교
+- 2026 선원 런(`doc/commissioning/stage3/linearity/`)에서는 A가 높이 약 2700까지 거의 그대로이고 B가 높이 약 2300부터 눌림. 위 레이저 압축 값은 2025 셋업에만 해당하므로 2026 기준이나 MC 입력으로 쓰지 마세요.
+- 2026 선형 기준 신호(밝은 LED 선형성 런)는 아직 없음.
