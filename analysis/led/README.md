@@ -31,3 +31,13 @@ Y2026A 결과(2026-11-27): A β 5.96, 1680 V에서 6.15×10⁶ = 0.98 pC. B β 6
 analysis/led/dark_hv.py --out DIR      # OMP_NUM_THREADS=1 권장, 약 30초
 analysis/led/dark_hv.py --out DIR --files mc/*.root   # PRD 형식 파일(renesim MC 등)을 한 표본으로 셈, 맞춤 없음 → DIR/dark_files.json
 ```
+
+## `threshold_eff.py`: 단일 광전자 세는 효율 vs HV
+- LED(spe) HV 스캔(LED 빛 고정)에서 LED 창에 ≥ 문턱 펄스가 있는 기록 비율 → 빈 창의 dark 보정 → 기록당 평균 광전자 수. 가장 높은 HV(기본 2300–2500 V)의 평평한 값 대비 비가 그 HV의 효율이에요.
+- 2026-03 결과: 운전 HV ≥ 5 ADC A 0.70(1680 V), B 0.79(1642 V); ≥ 8 ADC A 0.27, B 0.38. 운전 HV 근처 곡선이 가팔라서 ±0.05. 높은 HV에서도 문턱을 못 넘는 작은 펄스가 있으면 실제 효율은 더 낮아요.
+- 쓰는 곳: dark rate·singles를 광전자 rate로 바꿀 때, MC SPE 진폭 검사(MC dark hit를 `dark_hv.py --files`로 센 것과 비교).
+- SPE를 가우스 하나로 보고 낸 이전 추정(A 0.87, B 0.95)은 너무 높았어요. 높은 HV LED 전하 분포에 SPE 피크 아래 작은 전하 성분(광전자의 약 25–35 %)이 보여요(`doc/commissioning/stage2/laser/`).
+
+```
+analysis/led/threshold_eff.py --out DIR      # threshold_eff.json, threshold_eff.png
+```

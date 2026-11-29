@@ -14,5 +14,17 @@ analysis/pmt/afterpulse_singles.py --runs 4226 4227 4228 4230 4231 --out DIR
 - 결과: `DIR/afterpulse_singles.json`(문턱별 단일 펄스 rate, afterpulse 확률과 시간 밀도), `DIR/afterpulse_singles.png`
 - `OMP_NUM_THREADS=1`로 돌리면 훨씬 빨라요(프로세스마다 BLAS 스레드가 겹치지 않게).
 
+- singles를 광전자 rate로 바꿀 때는 `analysis/led/threshold_eff.py`의 문턱 효율(운전 HV ≥ 5 ADC: A 0.70, B 0.79)로 나눠요.
+
+## `spe_shape.py`: 단일 광전자 평균 모양
+- 물리 런 트리거 앞 창의 고립 펄스(높이 5–25 ADC, 짝/홀 기선)를 피크에 맞춰 평균. 피크 기준 −20 ~ +178 ns.
+- `--dark-runs`: LS 전 LED 런의 LED 앞 구간 dark 펄스로 같은 것을 만들어 비교(꼬리가 LS 빛인지 가름).
+- 2026 결과(4185, 4223, 4230): 40–90 ns에 피크의 약 2 % 꼬리(A 2.5 %, B 1.6 %, +30 ns 뒤 면적 A 9 %, B 6 %). LS 전 dark 펄스도 같음(A 2.2 %, B 1.7 %): PMT·신호선 응답이에요.
+- renesim에 준 표(`spe_shape_reneAT_2026-11-29_v2.json`)는 이 스크립트 출력이에요. v1은 피크 선택에 짝/홀 구분 없는 기선을 써서 A에 짝/홀 잡음 가짜가 섞였어요(A 꼬리 2.0 %로 낮게 나옴).
+
+```
+analysis/pmt/spe_shape.py --runs 4185 4223 4230 --dark-runs 3596 3614 3645 3646 3647 3648 3649 3650 3651 3652 3741 3742 3743 3745 --out DIR
+```
+
 ## 아직 없는 것
-- late pulse, prepulse: LED 빛의 시간 분포가 넓어서 지금 LED 데이터로는 못 재요. 빠른 광원이 필요해요.
+- late pulse, prepulse: LED 빛의 시간 분포가 넓어서 LED 데이터로는 못 재요. 2025 레이저(`analysis/laser/h2025c.py`)는 PMT A 상한만 줘요.
