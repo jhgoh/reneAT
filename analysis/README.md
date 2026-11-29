@@ -6,6 +6,7 @@
 | 디렉토리 | 런 | 정하는 것 | 상태 |
 |---|---|---|---|
 | `led/` | LED(HV 스캔, SPE 런) | PMT gain, 운전 HV gain | `gain.py` |
+| `pmt/` | 물리 런(소스 없음) | 단일 펄스 rate(dark rate), afterpulse 1–20 us | `afterpulse_dark.py` |
 | `source/` | 선원 런 | 에너지 척도, 분해능, 위치 응답 | 3–5단계에서 추가 |
 | `veto/` | veto 테스트 런 | 패널 효율·문턱, 채널 맵 | 8단계에서 추가 |
 | `laser/` | 레이저 런 | 선형성, 포화 | 보류(측정 조건 관리가 어려웠던 데이터. 새로 측정하면 추가) |
