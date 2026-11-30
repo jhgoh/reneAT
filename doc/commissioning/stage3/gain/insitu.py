@@ -22,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from pulse import find_pulses, parity_baseline
 
-QB = np.arange(-20.0, 200.0, 2.0)
+QB = np.arange(-20.0, 200.0, 1.0)
 THRS = (4.0, 5.0)
 OP_HV = (1680.0, 1642.0)
 LED_RUNS = {3737: 1550, 3738: 1550, 3739: 1600, 3740: 1600, 3741: 1650, 3742: 1650, 3743: 1700, 3745: 1700,
@@ -97,12 +97,13 @@ def main():
         for key, v in o.items():
             if isinstance(key, tuple):
                 d[key] = d.get(key, 0) + v
-    R = {"op_hv": OP_HV, "thresholds": THRS, "led": {}, "phys": {}, "led_op": {}}
+    R = {"op_hv": OP_HV, "thresholds": THRS, "qbins": QB.tolist(), "led": {}, "phys": {}, "led_op": {}}
     for r, d in tot.items():
         k = "led" if r in LED_RUNS else "phys"
         R[k][r] = {"hv": LED_RUNS.get(r),
                    "pk": {f"{c}_{t:g}": peak(d[(c, t)]) for c in (0, 1) for t in THRS},
-                   "n": {f"{c}_{t:g}": int(d[(c, t)].sum()) for c in (0, 1) for t in THRS}}
+                   "n": {f"{c}_{t:g}": int(d[(c, t)].sum()) for c in (0, 1) for t in THRS},
+                   "spec": {f"{c}_{t:g}": d[(c, t)].tolist() for c in (0, 1) for t in THRS}}
     for t in THRS:
         for c in (0, 1):
             key = f"{c}_{t:g}"
