@@ -12,3 +12,5 @@
 | `stage2/led_scan/` | LS 전 LED HV 스캔: dark 펄스 성분, A·B 동시 빛, 묶음 펄스, 독립 dark rate; 물리 런 afterpulse·singles 시험 |
 | `stage2/laser/` | 레이저 런(H2025A, H2025C): 광원 상태, SPE, 시간, late pulse, 비선형, 펄스 꼬리 출처, 문턱 효율 |
 | `stage3/linearity/` | 2026 선원 런 큰 신호 비선형(B 압축), 한쪽 PMT 근처 빛 |
+| `stage3/energy/` | 에너지 스케일 첫 조사: 깊이 스캔, 가운데 선원 피크, 기하평균 위치 보정(n-H) |
+| `stage3/gain/` | LS 뒤 in-situ SPE 전하: 4–6월 안정, B gain 그대로, A 약 5 % 낮음(문턱 의존 ±3–5 %) |
