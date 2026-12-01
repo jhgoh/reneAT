@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Closure test of the renesim commissioning tune (kB x2, per-PMT efficiency per period; renesim
+"""Closure test of the renesim commissioning tune (per-PMT efficiency per period, kB x2 or default; renesim
 tune_commissioning2026.mac) against the centre-source data of the same period.
 
 Same ntuple, selection, background and peak fits as srcmc.py / srcab.py. Data in p.e. with the mean in-situ gain.
 For N_A, N_B and S: data/MC per run (and the mean per source), and the Co60/Cs137 double ratio.
 
-    closure.py   (MC ntuples mc_src_<Cs137|Co60>_<apr|may>.npz in cache/commissioning/stage3/nt_mc)
+    closure.py SET   (MC ntuples mc_src_<Cs137|Co60>_<apr|may>_SET.npz in cache/commissioning/stage3/nt_mc;
+                      SET kb2 = renesim cc028c1 out_tune/, kb1 = e889f26 out_tune1/)
 """
 import os, sys
 import numpy as np
@@ -46,7 +47,7 @@ def main():
     for per, srcs in RUNS.items():
         for src, runs in srcs.items():
             lo, bw = LO[src]
-            t, _ = ntuple.load(os.path.join(NTMC, f"mc_src_{src}_{per}.npz")); s = sel(t)
+            t, _ = ntuple.load(os.path.join(NTMC, f"mc_src_{src}_{per}_{sys.argv[1]}.npz")); s = sel(t)
             k = s & (t["NPEA"] > 50) & (t["NPEB"] > 50)
             g = float(np.median(np.r_[t["Qsum_0"][k] / t["NPEA"][k], t["Qsum_1"][k] / t["NPEB"][k]]))
             mc = peaks(nvars(t["Qsum_0"][s], t["Qsum_1"][s], g, g), lo, bw)
