@@ -4,7 +4,10 @@
 Same pulse definition everywhere (python/pulse.py find_pulses: local max >= 5 ADC above the per-parity baseline,
 charge = sum over [peak-4, peak+12), 16 samples). Inverted-waveform fakes are subtracted from the spectrum.
 The SPE peak position is fitted with a Gaussian near the mode (iterated over mu +- 0.8 sigma).
-  - physics runs (LS era): pre-trigger window [10, trigger-40) of every record without a big pulse in it.
+  - physics runs (LS era): pre-trigger window [10, trigger-40) of every record without a big pulse in it, and more
+    than DT_MIN (50 us) after the previous trigger. Closer records carry PMT afterpulses of the previous event
+    (mostly PMT B, peak at 3-5 us, growing with the previous charge), multi-p.e. pulses that pull the upper flank up
+    (Cf252: B +6-15 %). Beyond ~30 us the window pulse rate is the same in every run.
   - pre-LS LED runs (Y2026A 3737-3752, 2026-03-12, one configuration, HV 1550-1850 V in 50 V steps, all files):
     window before the LED pulse [20, 330), i.e. PMT dark pulses. Peak vs HV fitted as a power law and evaluated at
     the operating HV (A 1680, B 1642 V).
@@ -27,8 +30,11 @@ THRS = (4.0, 5.0)
 OP_HV = (1680.0, 1642.0)
 LED_RUNS = {3737: 1550, 3738: 1550, 3739: 1600, 3740: 1600, 3741: 1650, 3742: 1650, 3743: 1700, 3745: 1700,
             3746: 1750, 3747: 1750, 3748: 1800, 3750: 1800, 3751: 1850, 3752: 1850}
-# LS era, PMT A clean (not 3785, 4232 sr 9-18, 4234+); AmBe runs left out (source light fills the pre-trigger window)
-PHYS = [3809, 3917, 3943, 3969, 3990, 4011, 4062, 4067, 4099, 4146, 4185, 4216, 4226, 4230, 4231]
+DT_MIN = 5e4  # ns since the previous trigger (afterpulses)
+# LS era, PMT A clean (not 3785, 4232 sr 9-18, 4234+); internal AmBe left out (source light fills the pre-trigger
+# window). 3893 has a different trigger threshold (200 mV) and is kept only as a check.
+PHYS = [3807, 3809, 3871, 3893, 3917, 3930, 3943, 3969, 3981, 3990, 3995, 4006, 4011, 4059, 4062, 4067, 4068, 4099,
+        4101, 4146, 4181, 4182, 4185, 4213, 4216, 4217, 4226, 4227, 4230, 4231]
 NFILES_PHYS = 6
 
 
@@ -37,10 +43,13 @@ def one(args):
     import uproot, prd
     out = {"file": fn}
     try:
-        a = uproot.open(fn)["Event"].arrays(["F_Waveform_0", "F_Waveform_1"], entry_stop=200000)
+        a = uproot.open(fn)["Event"].arrays(["TCBTRGTime", "F_Waveform_0", "F_Waveform_1"], entry_stop=200000)
     except Exception as e:
         out["error"] = str(e)[:100]
         return out
+    dt = np.r_[0.0, np.diff(prd.TCBClock().times(np.asarray(a["TCBTRGTime"], float)))]
+    far = dt > DT_MIN if kind == "phys" else np.ones(len(dt), bool)
+    out["far"] = float(far.mean())
     for c in (0, 1):
         w = prd.waveform(a, c)
         if kind == "phys":
@@ -51,12 +60,13 @@ def one(args):
         else:
             lo, hi = 20, 330
         seg = parity_baseline(w, lo, hi)[:, lo:hi]
-        seg = seg[np.abs(seg).max(1) < 200]
+        seg = seg[far & (np.abs(seg).max(1) < 200)]
         for t in THRS:
             hp = np.histogram(find_pulses(seg, t)[2], QB)[0]
             hn = np.histogram(find_pulses(-seg, t)[2], QB)[0]
             out[(c, t)] = hp - hn
         out[f"n{c}"] = int(len(seg))
+        out[f"occ{c}"] = out[(c, THRS[-1])].sum()  # net pulses (highest threshold), for pulses per record
     return out
 
 
@@ -95,15 +105,17 @@ def main():
             print("skip", f, o["error"]); continue
         d = tot.setdefault(r, {})
         for key, v in o.items():
-            if isinstance(key, tuple):
+            if isinstance(key, tuple) or key in ("n0", "n1", "occ0", "occ1"):
                 d[key] = d.get(key, 0) + v
-    R = {"op_hv": OP_HV, "thresholds": THRS, "qbins": QB.tolist(), "led": {}, "phys": {}, "led_op": {}}
+    R = {"op_hv": OP_HV, "dt_min_ns": DT_MIN, "thresholds": THRS, "qbins": QB.tolist(), "led": {}, "phys": {}, "led_op": {}}
     for r, d in tot.items():
         k = "led" if r in LED_RUNS else "phys"
         R[k][r] = {"hv": LED_RUNS.get(r),
                    "pk": {f"{c}_{t:g}": peak(d[(c, t)]) for c in (0, 1) for t in THRS},
                    "n": {f"{c}_{t:g}": int(d[(c, t)].sum()) for c in (0, 1) for t in THRS},
-                   "spec": {f"{c}_{t:g}": d[(c, t)].tolist() for c in (0, 1) for t in THRS}}
+                   "spec": {f"{c}_{t:g}": d[(c, t)].tolist() for c in (0, 1) for t in THRS},
+                   "records": [int(d["n0"]), int(d["n1"])],
+                   "pulses_per_record": [float(d[f"occ{c}"] / max(d[f"n{c}"], 1)) for c in (0, 1)]}
     for t in THRS:
         for c in (0, 1):
             key = f"{c}_{t:g}"
