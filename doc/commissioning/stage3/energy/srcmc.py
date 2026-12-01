@@ -6,7 +6,8 @@ p.e. from the LED gain (A 50.2, B 58.4) and from the in-situ LS-era gain (x 0.90
 MC: p.e. from its own SPE charge (Qsum / Trig_NPE, ~46.2 ADC x sample both PMTs), and the truth Trig_NPE.
 Peak: Gaussian fit to the top of the highest-energy peak above LO (iterated over mu +- 1 sigma).
 
-    srcmc.py OUT.json   (after mk.py for the data runs and ntuples of the MC in cache/commissioning/stage3/nt_mc/)
+    srcmc.py OUT.json [SET]   (after mk.py for the data runs and ntuples of the MC in cache/commissioning/stage3/nt_mc/)
+SET: renesim kB/Cherenkov scan setting (kb1.5, kb2, kb3, nocher; MC tags get the suffix _SET). Default: renesim defaults.
 """
 import json, os, sys
 import numpy as np
@@ -45,8 +46,12 @@ def fit_peak(x, h, lo):
     return float(mu), float(s)
 
 
+SET = sys.argv[2] if len(sys.argv) > 2 else ""
+SFX = "_" + SET if SET else ""
+
+
 def mc_feats(tag, gain):
-    t, m = ntuple.load(os.path.join(NTMC, f"mc_{tag}.npz"))
+    t, m = ntuple.load(os.path.join(NTMC, f"mc_{tag}{SFX}.npz"))
     s = sel(t)
     nA, nB = t["Qsum_0"] / gain, t["Qsum_1"] / gain
     return {"S": (nA + nB)[s], "a": ((nB - nA) / (nA + nB))[s], "St": (t["NPEA"] + t["NPEB"])[s],
@@ -55,7 +60,7 @@ def mc_feats(tag, gain):
 
 def main():
     out = {}
-    tc, _ = ntuple.load(os.path.join(NTMC, "mc_src_Cs137.npz"))
+    tc, _ = ntuple.load(os.path.join(NTMC, f"mc_src_Cs137{SFX}.npz"))
     k = sel(tc) & (tc["NPEA"] > 50) & (tc["NPEB"] > 50)
     gmc = float(np.median(np.r_[tc["Qsum_0"][k] / tc["NPEA"][k], tc["Qsum_1"][k] / tc["NPEB"][k]]))
     print(f"MC SPE charge {gmc:.2f} ADC x sample (both PMTs); data LED gain A {SPE[0]}, B {SPE[1]}")
@@ -87,7 +92,7 @@ def main():
                      "mc_S": mu_m, "mc_S_truth": mu_t, "mc_sigma": s_m, "mc_a": a_m}
         print(f"{name:6} {E:6.3f} | {mu_d:7.0f} {'':6} {mu_i:7.0f} {a_d:6.3f} | {mu_m:6.0f} {mu_t:6.0f} {a_m:6.3f} | "
               f"{mu_i / mu_m:6.3f}            {mu_i / E:5.0f} {mu_m / E:5.0f}      {s_i / mu_i * 100:4.1f} {s_m / mu_m * 100:4.1f} %")
-    out["mc_spe"] = gmc
+    out["mc_spe"] = gmc; out["set"] = SET or "default"
     json.dump(out, open(sys.argv[1], "w"), indent=1)
 
 
