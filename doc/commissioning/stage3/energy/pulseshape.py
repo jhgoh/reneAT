@@ -14,6 +14,8 @@ G = 2 sqrt(nA nB) after the B/A efficiency symmetrisation (data 1.185 from effas
     pulseshape.py mc OUT.json LABEL KIND FILE...      (KIND gamma[:G_LO]|ambe|capture|capture_window; MC PRD, May efficiency set)
 gamma: G_LO is the lower limit of the peak search (Co60 900, Na22 850, Zn65 350, Ge68 300; default 150 for Cs137).
 capture_window: single-capture MC with nothing before the capture (G window only).
+Rtail_le: tail [edge+107, edge+157) / [edge-93, edge+157) per event (same as the fixed QSUM windows for the data
+median edge 193), so a global time offset between data and MC does not enter; computed in the waveform pass.
 Also per class: Height/Qsum median per PMT (pulse width). n-Gd captures: G 3300-4600, no saturated pulse.
 """
 import json, os, sys
@@ -28,6 +30,8 @@ R_DATA = 1.185                       # eps_B/eps_A, May, effasym
 EFF_MAY = (0.736, 0.899)
 SPE_MC = 46.2
 PRE, POST = 20, 180                  # mean-waveform window around the leading edge [samples]
+LE_SIG, LE_TAIL = (-93, 157), (107, 157)   # edge-referenced windows [samples from the 20 % A+B edge]; equal to the
+                                           # fixed QSUM windows [100,350), [300,350) for the data median edge 193
 RB = np.linspace(-0.01, 0.05, 121)   # Rtail bins
 HQB = np.linspace(0.015, 0.06, 451)  # Height/Qsum bins [1/sample]
 GB = np.arange(0, 4000, 20)
@@ -88,18 +92,19 @@ def _wave_one(args):
     from qsum import QSumConfig
     cfg = QSumConfig(); entries = np.asarray(entries); w = np.asarray(w, float)
     tot = np.zeros((2, PRE + POST)); n = 0.0
+    hle = np.zeros((3, len(RB) - 1))
     with uproot.open(fn) as f:
         tree = f["Event"]
         lo, hi = int(entries.min()), int(entries.max()) + 1
         arr = tree.arrays(["F_Waveform_0", "F_Waveform_1"], entry_start=lo, entry_stop=hi, library="ak")
     idx = entries - lo
-    ws = []
+    ws = []; raw = []
     for c in (0, 1):
         x = ak.to_numpy(arr[f"F_Waveform_{c}"])[idx].astype(float)
         pw = x[:, cfg.ped1:cfg.ped2]
         even = (np.arange(x.shape[1]) % 2 == 0)[None]
         ped = np.where(even, pw[:, 0::2].mean(1)[:, None], pw[:, 1::2].mean(1)[:, None])
-        x = x - ped
+        x = x - ped; raw.append(x)
         q = x[:, cfg.sig1:cfg.sig2].sum(1)
         ws.append(x / np.where(q > 0, q, np.nan)[:, None])
     sm = ws[0] + ws[1]
@@ -114,15 +119,20 @@ def _wave_one(args):
         for c in (0, 1):
             tot[c] += w[i] * ws[c][i, a0:a0 + PRE + POST]
         n += w[i]
-    return tot, n
+        s0, s1 = le[i] + LE_SIG[0], le[i] + LE_SIG[1]
+        if s0 >= 0 and s1 <= ns:
+            r = [raw[c][i, le[i] + LE_TAIL[0]:le[i] + LE_TAIL[1]].sum() / raw[c][i, s0:s1].sum() for c in (0, 1)]
+            for j, v in enumerate((r[0], r[1], 0.5 * (r[0] + r[1]))):
+                hle[j, min(max(np.searchsorted(RB, v) - 1, 0), len(RB) - 2)] += w[i]
+    return tot, n, hle
 
 
 def mean_wave(jobs, pool):
     """jobs: list of (file, entries, weights). Returns normalised mean shapes (2, PRE+POST) and the weight sum."""
-    tot = np.zeros((2, PRE + POST)); n = 0.0
-    for a, b in pool.map(_wave_one, [j for j in jobs if len(j[1])]):
-        tot += a; n += b
-    return (tot / n if n > 0 else tot), n
+    tot = np.zeros((2, PRE + POST)); n = 0.0; hle = np.zeros((3, len(RB) - 1))
+    for a, b, h in pool.map(_wave_one, [j for j in jobs if len(j[1])]):
+        tot += a; n += b; hle += h
+    return (tot / n if n > 0 else tot), n, hle
 
 
 def jobs_for(t, files, mask, weight):
@@ -157,8 +167,10 @@ def summarise(parts, pool, G_key=None):
            "Rtail_vs_G_n": prof.sum(1).tolist(),
            "HQ_median": {k: wmedian(0.5 * (HQB[1:] + HQB[:-1]), v) for k, v in hq.items()}}
     if jobs:
-        mw, nw = mean_wave(jobs, pool)
+        mw, nw, hle = mean_wave(jobs, pool)
         out["wave"] = {"A": mw[0].tolist(), "B": mw[1].tolist()}; out["wave_n"] = nw
+        out["Rtail_le_hist"] = {k: hle[j].tolist() for j, k in enumerate(("A", "B", "AB"))}
+        out["Rtail_le_median"] = {k: wmedian(rc, hle[j]) for j, k in enumerate(("A", "B", "AB"))}
     return out
 
 
@@ -281,7 +293,7 @@ def main():
             continue
         for c, d in ([(k, v)] if "Rtail_median" in v else [(f"{k} {c}", d) for c, d in v.items() if isinstance(d, dict) and "Rtail_median" in d]):
             print(f"{c:28} n {d['n']:9.0f}  Rtail median A {d['Rtail_median']['A']:.4f} B {d['Rtail_median']['B']:.4f} "
-                  f"AB {d['Rtail_median']['AB']:.4f}  H/Q A {d['HQ_median']['A']:.4f} B {d['HQ_median']['B']:.4f}  vs G: " + " ".join("  -  " if r is None else f"{r:.4f}" for r in d["Rtail_vs_G"]))
+                  f"AB {d['Rtail_median']['AB']:.4f}  edge-ref {d['Rtail_le_median']['AB'] if 'Rtail_le_median' in d else float('nan'):.4f}  H/Q A {d['HQ_median']['A']:.4f} B {d['HQ_median']['B']:.4f}  vs G: " + " ".join("  -  " if r is None else f"{r:.4f}" for r in d["Rtail_vs_G"]))
         if "peak44_vs_cut" in v:
             print(f"{k} n-H G {v['nH_G']:.1f}; 4.4 peak: " + ", ".join(f"{c} {p['G']:.0f} ({p['E_nH']:.2f} MeV)" for c, p in v["peak44_vs_cut"].items()))
     json.dump(R, open(outp, "w"))
