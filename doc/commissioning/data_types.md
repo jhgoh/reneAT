@@ -2,7 +2,7 @@
 
 커미셔닝 단계 순서는 아직 정하지 않음. 이해해 가면서 정리하는 기록임.
 - 지금 이슈 #6(`doc/commissioning_issue.md`)의 1단계(전자회로·DAQ)와 2단계(PMT)는 합칠 수도 있음.
-- 순서에 대한 생각: Q(전하 창) 정의는 펄스 모양과 읽기 응답을 안 다음에 해야 함. 이유:
+- 순서에 대한 생각: Q(전하 창) 정의는 펄스 모양과 readout response을 안 다음에 해야 함. 이유:
   - 꼬리 창 시각 문제(가장자리 기준 Rtail)
   - 기준선 처짐과 겹치는 창
   - 현장 SPE 전하 창 보정
@@ -34,7 +34,7 @@
   - 위치 스캔(황칠은 선원 종류와 위치가 많음).
   - n-Gd 없음.
 - **GdLS**
-  - 실제 운전 조건의 펄스 모양과 읽기 응답: 큰 신호, 기준선 처짐과 출렁임, B 압축.
+  - 실제 운전 조건의 펄스 모양과 readout response: 큰 신호, 기준선 처짐과 출렁임, B 압축.
   - 실제 계수율에서의 singles와 afterpulse.
   - 에너지 척도, n-H, n-Gd, 양성자 PSD, h(a).
   - 한계: x 방향 위치 스캔 없음. LED를 (Gd)LS에 넣을 수 없어서 gain은 현장 SPE로만 봄.
@@ -47,7 +47,7 @@
 | 큰 신호 선형성 | laser(2025) | 선원 런 B 압축(2026) | laser 값 철회, 2026 곡선은 `stage3/linearity` |
 | 펄스 꼬리 | LS only | GdLS | 아직 안 봄. Gd 넣은 뒤 바뀌는지 |
 | dark rate | dry(PMT 자체) | GdLS singles(검출기 빛 포함) | 따로 넘김(`mc_inputs.md`) |
-| 읽기 응답(처짐, 반사) | dry(LED, laser) | GdLS 큰 펄스 | GdLS만 봄(`stage1/readout`) |
+| readout response(처짐, 반사) | dry(LED, laser) | GdLS 큰 펄스 | GdLS만 봄(`stage1/readout`) |
 
 ## 정할 것
 - 단계 구성과 순서(위 생각을 바탕으로).
