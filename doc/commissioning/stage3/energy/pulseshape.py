@@ -10,8 +10,10 @@ Output per class: Rtail histograms (A, B, mean of A and B), mean waveform per PM
 aligned on the 20 % leading edge of A+B), Rtail median vs G; for AmBe also the 4.4 MeV peak vs Rtail cut.
 G = 2 sqrt(nA nB) after the B/A efficiency symmetrisation (data 1.185 from effasym, MC the efficiency set ratio).
 
-    pulseshape.py data|data-cs|data-ambe OUT.json
-    pulseshape.py mc OUT.json LABEL KIND FILE...      (KIND gamma|ambe; MC PRD with the May efficiency set)
+    pulseshape.py data|data-cs|data-ambe|data-src|data-cf OUT.json
+    pulseshape.py mc OUT.json LABEL KIND FILE...      (KIND gamma[:G_LO]|ambe|capture; MC PRD, May efficiency set)
+gamma: G_LO is the lower limit of the peak search (Co60 900, Na22 850, Zn65 350, Ge68 300; default 150 for Cs137).
+Also per class: Height/Qsum median per PMT (pulse width). n-Gd captures: G 3300-4600, no saturated pulse.
 """
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -26,6 +28,7 @@ EFF_MAY = (0.736, 0.899)
 SPE_MC = 46.2
 PRE, POST = 20, 180                  # mean-waveform window around the leading edge [samples]
 RB = np.linspace(-0.01, 0.05, 121)   # Rtail bins
+HQB = np.linspace(0.015, 0.06, 451)  # Height/Qsum bins [1/sample]
 GB = np.arange(0, 4000, 20)
 GPROF = [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 3000]
 TAG, OFF = (2.0, 200.0), (1002.0, 1200.0)   # us
@@ -133,11 +136,14 @@ def jobs_for(t, files, mask, weight):
 def summarise(parts, pool, G_key=None):
     """parts: list of (t, files, mask, weight, G, R) of one class (signal +1, background/accidental negative)."""
     hR = {k: np.zeros(len(RB) - 1) for k in ("A", "B", "AB")}
+    hq = {k: np.zeros(len(HQB) - 1) for k in ("A", "B")}
     prof = np.zeros((len(GPROF) - 1, len(RB) - 1)); jobs = []
     for t, files, m, w, G, R in parts:
         hR["A"] += w * np.histogram(t["Rtail_0"][m], RB)[0]
         hR["B"] += w * np.histogram(t["Rtail_1"][m], RB)[0]
         hR["AB"] += w * np.histogram(R[m], RB)[0]
+        for c, p in ((0, "A"), (1, "B")):
+            hq[p] += w * np.histogram(t[f"Height_{c}"][m] / t[f"Qsum_{c}"][m], HQB)[0]
         for i in range(len(GPROF) - 1):
             k = m & (G > GPROF[i]) & (G < GPROF[i + 1])
             prof[i] += w * np.histogram(R[k], RB)[0]
@@ -147,7 +153,8 @@ def summarise(parts, pool, G_key=None):
     out = {"n": float(hR["AB"].sum()), "Rtail_hist": {k: v.tolist() for k, v in hR.items()},
            "Rtail_median": {k: wmedian(rc, v) for k, v in hR.items()},
            "Rtail_vs_G": [wmedian(rc, p) if p.sum() > 30 else None for p in prof],
-           "Rtail_vs_G_n": prof.sum(1).tolist()}
+           "Rtail_vs_G_n": prof.sum(1).tolist(),
+           "HQ_median": {k: wmedian(0.5 * (HQB[1:] + HQB[:-1]), v) for k, v in hq.items()}}
     if jobs:
         mw, nw = mean_wave(jobs, pool)
         out["wave"] = {"A": mw[0].tolist(), "B": mw[1].tolist()}; out["wave_n"] = nw
@@ -196,9 +203,24 @@ def run_ambe(t, files, gains, rsym, pool):
     out["prompt_44"] = summarise(base((G > 2100) & (G < 2700)), pool)      # 4.4 MeV gamma region
     don, doff = delayed_tags(t, s, dl); k = c & (G > 1050) & (G < 1400)
     out["capture_nH"] = summarise([(t, files, don & k, 1.0, G, R), (t, files, doff & k, -w, G, R)], pool)
+    kg = c & (G > 3300) & (G < 4600)      # s: no saturated pulse
+    out["capture_nGd"] = summarise([(t, files, don & kg, 1.0, G, R), (t, files, doff & kg, -w, G, R)], pool)
     out["nH_window_all"] = summarise([(t, None, dl & k, 1.0, G, R)], None)   # old reference: includes prompt events
     out["peak44_vs_cut"] = peak_vs_cut(base(np.ones(len(G), bool)), nH)
     return out
+
+
+def run_capture(t, files, gains, rsym, pool):
+    """Capture-like events (n-H, n-Gd) preceded by an event within 2-200 us (e.g. Cf252), accidentals subtracted."""
+    s, G, a, R = feats(t, gains, rsym)
+    _, _, w, dl = ambe_tags(t, s, G); don, doff = delayed_tags(t, s, dl); c = np.abs(a) < 0.1; out = {}
+    for name, lo, hi in (("capture_nH", 1050, 1400), ("capture_nGd", 3300, 4600)):
+        k = c & (G > lo) & (G < hi)
+        out[name] = summarise([(t, files, don & k, 1.0, G, R), (t, files, doff & k, -w, G, R)], pool)
+    return out
+
+
+SRC_RUNS = {"Co60_4146": (4146, 900), "Zn65_4216": (4216, 350), "Na22_3981": (3981, 850), "Ge68_4226": (4226, 300)}
 
 
 def data_files(run, t):
@@ -221,18 +243,33 @@ def main():
         if mode in ("data", "data-ambe"):
             t, m = load(4223)
             R["AmBe_4223"] = run_ambe(t, data_files(4223, t), gd, R_DATA, pool)
+        if mode == "data-src":
+            bk = [(load(b), b) for b in BKG]
+            for name, (run, lo) in SRC_RUNS.items():
+                t, m = load(run); L = float(m["livetime"])
+                bkg = [(tb, data_files(b, tb), -L / float(mb["livetime"])) for (tb, mb), b in bk]
+                R[name] = run_gamma(t, data_files(run, t), gd, R_DATA, bkg, pool, lo)
+                print(name, {k: R[name][k] for k in ("G_peak", "bkg_frac", "Rtail_median", "HQ_median")}, flush=True)
+        if mode == "data-cf":
+            t, m = load(4231)
+            R["Cf252_4231"] = run_capture(t, data_files(4231, t), gd, R_DATA, pool)
         if mode == "mc":
             label, kind, files = sys.argv[3], sys.argv[4], sys.argv[5:]
             t, m = ntuple.make(files, verbose=False)
             fmap = dict(enumerate(prd.expand(files)))
             g = (SPE_MC, SPE_MC); rs = EFF_MAY[1] / EFF_MAY[0]
-            R[label] = run_gamma(t, fmap, g, rs, [], pool) if kind == "gamma" else run_ambe(t, fmap, g, rs, pool)
+            if kind.startswith("gamma"):
+                R[label] = run_gamma(t, fmap, g, rs, [], pool, float(kind.partition(":")[2] or 150))
+            elif kind == "capture":
+                R[label] = run_capture(t, fmap, g, rs, pool)
+            else:
+                R[label] = run_ambe(t, fmap, g, rs, pool)
     for k, v in R.items():
         if k == "config":
             continue
         for c, d in ([(k, v)] if "Rtail_median" in v else [(f"{k} {c}", d) for c, d in v.items() if isinstance(d, dict) and "Rtail_median" in d]):
             print(f"{c:28} n {d['n']:9.0f}  Rtail median A {d['Rtail_median']['A']:.4f} B {d['Rtail_median']['B']:.4f} "
-                  f"AB {d['Rtail_median']['AB']:.4f}   vs G: " + " ".join("  -  " if r is None else f"{r:.4f}" for r in d["Rtail_vs_G"]))
+                  f"AB {d['Rtail_median']['AB']:.4f}  H/Q A {d['HQ_median']['A']:.4f} B {d['HQ_median']['B']:.4f}  vs G: " + " ".join("  -  " if r is None else f"{r:.4f}" for r in d["Rtail_vs_G"]))
         if "peak44_vs_cut" in v:
             print(f"{k} n-H G {v['nH_G']:.1f}; 4.4 peak: " + ", ".join(f"{c} {p['G']:.0f} ({p['E_nH']:.2f} MeV)" for c, p in v["peak44_vs_cut"].items()))
     json.dump(R, open(outp, "w"))
