@@ -4,7 +4,8 @@
 Measured per sample (reneAT QSUM, default config: tail window [300, 350) samples, Rtail = Qtail/Qsum):
 - gamma: centre Cs137, events in the G peak +- 1 sigma with |a| < 0.1. Data: background runs subtracted (livetime).
 - AmBe: prompt events followed by a capture-like event (n-H G 1050-1400 or n-Gd 3300-4600) within 2-200 us.
-  Accidentals subtracted with the same tag in 1002-1200 us. Reference gammas in the same run: the n-H captures.
+  Accidentals subtracted with the same tag in 1002-1200 us. Reference gammas in the same run: n-H-like events preceded by an event within 2-200 us (accidentals
+  subtracted the same way); the G window alone also holds prompt proton recoils.
 Output per class: Rtail histograms (A, B, mean of A and B), mean waveform per PMT (each event normalised to its Qsum,
 aligned on the 20 % leading edge of A+B), Rtail median vs G; for AmBe also the 4.4 MeV peak vs Rtail cut.
 G = 2 sqrt(nA nB) after the B/A efficiency symmetrisation (data 1.185 from effasym, MC the efficiency set ratio).
@@ -59,6 +60,17 @@ def ambe_tags(t, s, G):
         out.append(s & m & ~dl)
     w = (TAG[1] - TAG[0]) / (OFF[1] - OFF[0])
     return out[0], out[1], w, dl
+
+
+def delayed_tags(t, s, dl):
+    """Capture-like events with a preceding selected event 2-200 us before (on) or 1002-1200 us before (off)."""
+    T = times_us(t); Tp = np.sort(T[s])
+    out = []
+    for lo, hi in (TAG, OFF):
+        j = np.searchsorted(Tp, T - lo, side="right") - 1; ok = j >= 0; m = np.zeros(len(T), bool)
+        m[ok] = (T[ok] - Tp[j[ok]]) < hi
+        out.append(dl & m)
+    return out
 
 
 def wmedian(x, h):
@@ -182,7 +194,9 @@ def run_ambe(t, files, gains, rsym, pool):
     out["prompt_all"] = summarise(base(np.ones(len(G), bool)), None)
     out["prompt_low"] = summarise(base((G > 300) & (G < 1200)), pool)      # proton-rich
     out["prompt_44"] = summarise(base((G > 2100) & (G < 2700)), pool)      # 4.4 MeV gamma region
-    out["capture_nH"] = summarise([(t, files, dl & c & (G > 1050) & (G < 1400), 1.0, G, R)], pool)
+    don, doff = delayed_tags(t, s, dl); k = c & (G > 1050) & (G < 1400)
+    out["capture_nH"] = summarise([(t, files, don & k, 1.0, G, R), (t, files, doff & k, -w, G, R)], pool)
+    out["nH_window_all"] = summarise([(t, None, dl & k, 1.0, G, R)], None)   # old reference: includes prompt events
     out["peak44_vs_cut"] = peak_vs_cut(base(np.ones(len(G), bool)), nH)
     return out
 
