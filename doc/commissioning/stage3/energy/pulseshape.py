@@ -11,8 +11,9 @@ aligned on the 20 % leading edge of A+B), Rtail median vs G; for AmBe also the 4
 G = 2 sqrt(nA nB) after the B/A efficiency symmetrisation (data 1.185 from effasym, MC the efficiency set ratio).
 
     pulseshape.py data|data-cs|data-ambe|data-src|data-cf OUT.json
-    pulseshape.py mc OUT.json LABEL KIND FILE...      (KIND gamma[:G_LO]|ambe|capture; MC PRD, May efficiency set)
+    pulseshape.py mc OUT.json LABEL KIND FILE...      (KIND gamma[:G_LO]|ambe|capture|capture_window; MC PRD, May efficiency set)
 gamma: G_LO is the lower limit of the peak search (Co60 900, Na22 850, Zn65 350, Ge68 300; default 150 for Cs137).
+capture_window: single-capture MC with nothing before the capture (G window only).
 Also per class: Height/Qsum median per PMT (pulse width). n-Gd captures: G 3300-4600, no saturated pulse.
 """
 import json, os, sys
@@ -220,6 +221,15 @@ def run_capture(t, files, gains, rsym, pool):
     return out
 
 
+def run_capture_window(t, files, gains, rsym, pool):
+    """Single-capture MC (e.g. centre thermal neutrons, nothing before the capture): G window only, same windows,
+    |a| < 0.1 and saturation cut as run_capture. Not for data (the windows hold prompt events there)."""
+    s, G, a, R = feats(t, gains, rsym); c = s & (np.abs(a) < 0.1); out = {}
+    for name, lo, hi in (("capture_nH", 1050, 1400), ("capture_nGd", 3300, 4600)):
+        out[name] = summarise([(t, files, c & (G > lo) & (G < hi), 1.0, G, R)], pool)
+    return out
+
+
 SRC_RUNS = {"Co60_4146": (4146, 900), "Zn65_4216": (4216, 350), "Na22_3981": (3981, 850), "Ge68_4226": (4226, 300)}
 
 
@@ -262,6 +272,8 @@ def main():
                 R[label] = run_gamma(t, fmap, g, rs, [], pool, float(kind.partition(":")[2] or 150))
             elif kind == "capture":
                 R[label] = run_capture(t, fmap, g, rs, pool)
+            elif kind == "capture_window":
+                R[label] = run_capture_window(t, fmap, g, rs, pool)
             else:
                 R[label] = run_ambe(t, fmap, g, rs, pool)
     for k, v in R.items():
