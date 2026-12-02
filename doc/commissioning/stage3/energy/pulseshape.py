@@ -16,6 +16,8 @@ gamma: G_LO is the lower limit of the peak search (Co60 900, Na22 850, Zn65 350,
 capture_window: single-capture MC with nothing before the capture (G window only).
 Rtail_le: tail [edge+107, edge+157) / [edge-93, edge+157) per event (same as the fixed QSUM windows for the data
 median edge 193), so a global time offset between data and MC does not enter; computed in the waveform pass.
+wave_own: per-PMT mean waveform aligned on that PMT's own 20 % edge (linear interpolation between samples, sub-sample
+shift), so an A-B time offset does not distort the leading-edge shape; edge_dAB: per-event A - B own-edge time [ns].
 Also per class: Height/Qsum median per PMT (pulse width). n-Gd captures: G 3300-4600, no saturated pulse.
 """
 import json, os, sys
@@ -34,6 +36,7 @@ LE_SIG, LE_TAIL = (-93, 157), (107, 157)   # edge-referenced windows [samples fr
                                            # fixed QSUM windows [100,350), [300,350) for the data median edge 193
 RB = np.linspace(-0.01, 0.05, 121)   # Rtail bins
 HQB = np.linspace(0.015, 0.06, 451)  # Height/Qsum bins [1/sample]
+DTB = np.linspace(-40, 40, 801)      # A - B own 20 % edge time bins [ns]
 GB = np.arange(0, 4000, 20)
 GPROF = [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 3000]
 TAG, OFF = (2.0, 200.0), (1002.0, 1200.0)   # us
@@ -92,7 +95,7 @@ def _wave_one(args):
     from qsum import QSumConfig
     cfg = QSumConfig(); entries = np.asarray(entries); w = np.asarray(w, float)
     tot = np.zeros((2, PRE + POST)); n = 0.0
-    hle = np.zeros((3, len(RB) - 1))
+    hle = np.zeros((3, len(RB) - 1)); own = np.zeros((2, PRE + POST)); hdt = np.zeros(len(DTB) - 1)
     with uproot.open(fn) as f:
         tree = f["Event"]
         lo, hi = int(entries.min()), int(entries.max()) + 1
@@ -112,6 +115,14 @@ def _wave_one(args):
     mx = np.nanmax(seg, 1)
     le = np.argmax(seg >= 0.2 * mx[:, None], 1) + cfg.sig1
     ns = ws[0].shape[1]
+    fe = []                                     # own 20 % edge per PMT, fractional sample
+    for c in (0, 1):
+        sc = ws[c][:, cfg.sig1:cfg.sig2]; mc = np.nanmax(sc, 1)
+        k = np.argmax(sc >= 0.2 * mc[:, None], 1); km = np.maximum(k - 1, 0); r_ = np.arange(len(k))
+        y0, y1 = sc[r_, km], sc[r_, k]
+        fr = np.where((k > 0) & (y1 > y0), (0.2 * mc - y0) / np.where(y1 > y0, y1 - y0, 1), 0.0)
+        fe.append(cfg.sig1 + km + fr)
+    xs = np.arange(ns, dtype=float); grid = np.arange(-PRE, POST, dtype=float)
     for i in range(len(idx)):
         a0 = le[i] - PRE
         if a0 < 0 or a0 + PRE + POST > ns or not np.isfinite(mx[i]):
@@ -119,20 +130,25 @@ def _wave_one(args):
         for c in (0, 1):
             tot[c] += w[i] * ws[c][i, a0:a0 + PRE + POST]
         n += w[i]
+        for c in (0, 1):
+            own[c] += w[i] * np.interp(fe[c][i] + grid, xs, ws[c][i], left=0.0, right=0.0)
+        d = (fe[0][i] - fe[1][i]) * 2.0
+        hdt[min(max(np.searchsorted(DTB, d) - 1, 0), len(DTB) - 2)] += w[i]
         s0, s1 = le[i] + LE_SIG[0], le[i] + LE_SIG[1]
         if s0 >= 0 and s1 <= ns:
             r = [raw[c][i, le[i] + LE_TAIL[0]:le[i] + LE_TAIL[1]].sum() / raw[c][i, s0:s1].sum() for c in (0, 1)]
             for j, v in enumerate((r[0], r[1], 0.5 * (r[0] + r[1]))):
                 hle[j, min(max(np.searchsorted(RB, v) - 1, 0), len(RB) - 2)] += w[i]
-    return tot, n, hle
+    return tot, n, hle, own, hdt
 
 
 def mean_wave(jobs, pool):
     """jobs: list of (file, entries, weights). Returns normalised mean shapes (2, PRE+POST) and the weight sum."""
     tot = np.zeros((2, PRE + POST)); n = 0.0; hle = np.zeros((3, len(RB) - 1))
-    for a, b, h in pool.map(_wave_one, [j for j in jobs if len(j[1])]):
-        tot += a; n += b; hle += h
-    return (tot / n if n > 0 else tot), n, hle
+    own = np.zeros((2, PRE + POST)); hdt = np.zeros(len(DTB) - 1)
+    for a, b, h, o, d in pool.map(_wave_one, [j for j in jobs if len(j[1])]):
+        tot += a; n += b; hle += h; own += o; hdt += d
+    return (tot / n if n > 0 else tot), n, hle, (own / n if n > 0 else own), hdt
 
 
 def jobs_for(t, files, mask, weight):
@@ -167,8 +183,13 @@ def summarise(parts, pool, G_key=None):
            "Rtail_vs_G_n": prof.sum(1).tolist(),
            "HQ_median": {k: wmedian(0.5 * (HQB[1:] + HQB[:-1]), v) for k, v in hq.items()}}
     if jobs:
-        mw, nw, hle = mean_wave(jobs, pool)
+        mw, nw, hle, mo, hdt = mean_wave(jobs, pool)
         out["wave"] = {"A": mw[0].tolist(), "B": mw[1].tolist()}; out["wave_n"] = nw
+        out["wave_own"] = {"A": mo[0].tolist(), "B": mo[1].tolist()}
+        dc = 0.5 * (DTB[1:] + DTB[:-1]); cdt = np.cumsum(np.clip(hdt, 0, None))
+        out["edge_dAB_hist"] = hdt.tolist()
+        out["edge_dAB_ns"] = {f"p{q}": float(np.interp(q / 100 * cdt[-1], cdt, dc)) if cdt[-1] > 0 else float("nan")
+                              for q in (16, 50, 84)}
         out["Rtail_le_hist"] = {k: hle[j].tolist() for j, k in enumerate(("A", "B", "AB"))}
         out["Rtail_le_median"] = {k: wmedian(rc, hle[j]) for j, k in enumerate(("A", "B", "AB"))}
     return out
@@ -253,7 +274,7 @@ def data_files(run, t):
 def main():
     mode, outp = sys.argv[1], sys.argv[2]
     gd = (SPE[0] * INSITU[0], SPE[1] * INSITU[1])
-    R = {"config": {"tail": "QSUM default, tail [300,350) of [100,350)", "align": "20 % leading edge of A+B",
+    R = {"config": {"tail": "QSUM default, tail [300,350) of [100,350)", "align": "20 % leading edge of A+B", "align_own": "own 20 % edge per PMT, interpolated", "dAB_bins_ns": DTB.tolist(),
                     "pre": PRE, "post": POST, "Rtail_bins": RB.tolist(), "G_prof": GPROF}}
     with ProcessPoolExecutor(32) as pool:
         if mode in ("data", "data-cs"):
@@ -294,6 +315,9 @@ def main():
         for c, d in ([(k, v)] if "Rtail_median" in v else [(f"{k} {c}", d) for c, d in v.items() if isinstance(d, dict) and "Rtail_median" in d]):
             print(f"{c:28} n {d['n']:9.0f}  Rtail median A {d['Rtail_median']['A']:.4f} B {d['Rtail_median']['B']:.4f} "
                   f"AB {d['Rtail_median']['AB']:.4f}  edge-ref {d['Rtail_le_median']['AB'] if 'Rtail_le_median' in d else float('nan'):.4f}  H/Q A {d['HQ_median']['A']:.4f} B {d['HQ_median']['B']:.4f}  vs G: " + " ".join("  -  " if r is None else f"{r:.4f}" for r in d["Rtail_vs_G"]))
+            if "edge_dAB_ns" in d:
+                e = d["edge_dAB_ns"]
+                print(f"{'':28} A-B own edge [ns] median {e['p50']:+.2f}  16-84 % {e['p16']:+.2f} .. {e['p84']:+.2f}")
         if "peak44_vs_cut" in v:
             print(f"{k} n-H G {v['nH_G']:.1f}; 4.4 peak: " + ", ".join(f"{c} {p['G']:.0f} ({p['E_nH']:.2f} MeV)" for c, p in v["peak44_vs_cut"].items()))
     json.dump(R, open(outp, "w"))
