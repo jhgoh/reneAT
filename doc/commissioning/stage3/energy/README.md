@@ -218,6 +218,16 @@
     - MC 통계가 작음(고른 즉발 사건이 변형마다 59–200개). 그래서 4.4 봉우리 대 꼬리 컷은 MC 맞춤이 실패해 안 씀.
     - jsns2는 고른 즉발 수가 base의 1/3(242 대 670)인데 이유를 모름.
     - 데이터 Rtail에는 단일 p.e. 쌓임 몫이 더 있을 수 있음(AmBe 런 감마 0.0094 대 Cs137 0.0057).
+    - jsns2에서 고른 즉발 사건이 적은 이유는 포획 쪽 포화임. jsns2는 펄스가 좁아서 n-Gd 포획(G 3300–4600)의 80 %가 FADC 높이 3800을 넘음. 그래서 포획 후보에서 빠짐. 데이터는 0.1 %, base 0.1 %, copy 0 %. 즉발 사건(G 2000–4000)은 데이터와 MC 모두 포화 0 %.
+    - 펄스 폭 관측량(n-H 포획, |a| < 0.1, Height/Qsum 중앙값):
+
+| PMT | 데이터 4223 | base | copy | jsns2 |
+|---|---|---|---|---|
+| A | 0.0308 | 0.0305 | 0.0340 | 0.0405 |
+| B | 0.0315 | 0.0299 | 0.0335 | 0.0398 |
+
+    - 봉우리 높이 비는 base가 맞고 꼬리(Rtail)는 base가 너무 김. 그래서 빠른 성분은 base 정도이고, 느린 성분이 base보다 짧거나 작아야 함.
+    - copy는 양성자 값만 바꿨는데 감마(n-H)의 Height/Qsum과 Rtail도 base와 다름(0.034 대 0.030, 0.032 대 0.040). 변형이 전자 펄스에도 영향을 주는지 renesim 확인이 필요함.
 - 결과 파일: `cache/commissioning/stage3/out/pulseshape_{cs,ambe}.json`, `pulseshape_mc_*.json`
 - MC 실행: `pulseshape.py mc OUT LABEL gamma|ambe FILE...`
 
