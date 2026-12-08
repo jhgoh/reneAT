@@ -142,9 +142,9 @@ void EventFiller::Fill(EventInfo* eFADC, EventInfo* eSADC, FChannelData* fCh, AC
     b_S_ADC_[iCH]           = adc;
     b_S_THR_[iCH]           = (unsigned short)runInfo_.S_THR[iCH];
     b_S_WaveStartTime_[iCH] = trgTimeSADC - runInfo_.S_DLY[iCH];
-    // Peak time from the window start, S_WaveStartTime + S_PeakTime = hit time (as in the
-    // 2026 PRD files). The channel time is a wrapped TCB time: put it next to the unwrapped
-    // TCB time first. GetTime() = 0 means no hit; keep S_PeakTime = -S_WaveStartTime then.
+    // S_PeakTime is measured from the window start: S_WaveStartTime + S_PeakTime = hit time.
+    // The channel time is a wrapped TCB time, so place it next to the unwrapped TCB time first.
+    // GetTime() = 0 means no hit; S_PeakTime is then -S_WaveStartTime (hit time 0).
     const long long chTime = (long long)ch->GetTime();
     const long long hitTime = chTime == 0 ? 0 : tcbSADC + wrapDiff(chTime, tcbSADC);
     b_S_PeakTime_[iCH]      = (double)hitTime - b_S_WaveStartTime_[iCH];

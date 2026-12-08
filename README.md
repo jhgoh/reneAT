@@ -35,11 +35,6 @@ reneat overview --set Cs137 data_4185.root data_4099.root mc_Cs137.root \
 - 데이터 livetime = 읽은 이벤트들의 TCBTRGTime 경과 시간. TCBTRGTime은 ns 단위이고 2^24 µs(16.78 s)마다
   되감기므로 이를 풀어서 더합니다 (`prd.TCBClock`). TrgNum은 긴 런 안에서 다시 시작하고(예: 4099),
   카탈로그 `nfadc`는 PRD 이벤트 수와 다를 수 있어(예: 4185) 쓰지 않습니다.
-- 공식 PRD(`/store`)의 시간 브랜치는 시기마다 2^24 µs TCB 랩 처리가 다릅니다. run ≲3461은 랩된 행에서
-  `F_/S_WaveStartTime`만 한 행 어긋나고, ~3594–4287은 `TCBTRGTime`이 랩됩니다. ≳4288은 `S_PeakTime`과
-  `S_VETO_DeltaT`도 랩되고, `S_PeakTime` 정의가 DLY만큼 커졌습니다.
-  `prd.iterate`는 이를 자동으로 풀고(`unwrap=False`로 끔), uproot로 직접 읽을 때는 `prd.unwrap_tcb(arr)`를
-  씁니다 (이미 맞는 파일과 MC는 바뀌지 않습니다).
 - 경로는 환경변수 `RENE_PRD`, `RENE_DB`, `RENE_CONFIG`로 바꿀 수 있습니다 (기본: `/store/cpnr-data/RENE/...`).
 - 파이썬에서 직접 쓸 때는 `setup.sh` 후 `import ntuple, compare` 처럼 불러옵니다.
 - Qsum 정의(pedestal 0–99, 신호 100–349, tail 300–349 샘플)는 W.J. Lee의 ChargeSum을 따릅니다 (`qsum.QSumConfig`).

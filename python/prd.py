@@ -68,18 +68,13 @@ def expand(inputs, base=None):
     return files
 
 
-def iterate(files, branches, step_size="200 MB", entry_stop=None, unwrap=True):
+def iterate(files, branches, step_size="200 MB", entry_stop=None):
     """Yield (file_index, path, entry_start, arrays) over the Event tree.
 
     ``arrays`` is an awkward record array of ``branches``; ``entry_start`` is
     the Event-tree entry of its first row inside ``path``.
     ``entry_stop`` caps the total number of entries read over all files.
-    ``unwrap``: undo the TCB wrap of the time branches with ``unwrap_tcb`` (the reference
-    WaveStartTime branches are read for it and dropped again if not asked for).
     """
-    branches = list(branches)
-    do_unwrap = unwrap and bool(set(branches) & set(_TIME_BRANCHES))
-    extra = [b for b in _TIME_REFS if b not in branches] if do_unwrap else []
     left = entry_stop
     for i, fn in enumerate(files):
         if left is not None and left <= 0:
@@ -87,13 +82,8 @@ def iterate(files, branches, step_size="200 MB", entry_stop=None, unwrap=True):
         with uproot.open(fn) as f:
             tree = f["Event"]
             stop = tree.num_entries if left is None else min(left, tree.num_entries)
-            read = branches + [b for b in extra if b in tree]
             start = 0
-            for arr in tree.iterate(read, step_size=step_size, entry_stop=stop, library="ak"):
-                if do_unwrap:
-                    arr = unwrap_tcb(arr)
-                    if len(read) > len(branches):
-                        arr = arr[branches]
+            for arr in tree.iterate(branches, step_size=step_size, entry_stop=stop, library="ak"):
                 yield i, fn, start, arr
                 start += len(arr)
             if left is not None:
@@ -108,9 +98,6 @@ def waveform(arr, ch, dtype=np.float64):
 # TCBTRGTime is in ns and wraps every 2^24 us (16.78 s); TrgNum is not usable as a clock
 # either (it restarts within long runs, e.g. 4099).
 TCB_WRAP_NS = float(2 ** 24 * 1000)
-# branches unwrap_tcb touches, and the ones it needs to do so
-_TIME_BRANCHES = ("TCBTRGTime", "F_WaveStartTime", "S_WaveStartTime", "S_PeakTime", "S_VETO_DeltaT")
-_TIME_REFS = ("TCBTRGTime", "F_WaveStartTime", "S_WaveStartTime")
 
 
 class TCBClock:
@@ -150,54 +137,6 @@ class TCBClock:
     @property
     def seconds(self):
         return self.elapsed_ns * 1e-9
-
-
-def _fold(d):
-    """Multiple of TCB_WRAP_NS nearest to d."""
-    return np.rint(d / TCB_WRAP_NS) * TCB_WRAP_NS
-
-
-def unwrap_tcb(arr):
-    """Undo the 2^24 us TCB wrap left in official PRD files (in place, returns arr).
-
-    What the /store PRD files carry (checked 2026-12, see reneAT PR #7):
-      runs <= ~3461 (old pipeline, cycle counter): TCBTRGTime is unwrapped, but on the one
-          row at each wrap F_/S_WaveStartTime are 2^24 us too small (off-by-one in the old
-          timecorrection()); TCBTRGTime - F_WaveStartTime = DLY.
-      runs ~3594-4287: TCBTRGTime wraps; S_PeakTime is fine (window time, ~0-1000 ns);
-          TCBTRGTime - F_WaveStartTime = 2 DLY.
-      runs >= ~4288 (with S_VETO_DeltaT): TCBTRGTime, S_PeakTime and S_VETO_DeltaT wrap;
-          S_PeakTime = hit time - S_WaveStartTime (DLY larger than before).
-    F_/S_WaveStartTime are the monotone trigger time in the newer files, so the wrap is the
-    multiple k (in ns) of 2^24 us nearest to F_WaveStartTime[0] - TCBTRGTime:
-      k > 0: TCBTRGTime is wrapped, add k wraps to it;
-      k < 0: (old pipeline) the WaveStartTimes of that row lack -k wraps, add them there.
-    S_PeakTime (hit rows, S_ADC > 0 or S_PeakTime != -S_WaveStartTime) and S_VETO_DeltaT
-    (!= -9999) are moved next to S_WaveStartTime. The S_PeakTime definition change at ~4288
-    is not undone. Correct files and MC come out unchanged. ``arr`` is an awkward record
-    array of the Event tree; missing branches are skipped.
-    """
-    f = arr.fields
-    if "TCBTRGTime" in f and "F_WaveStartTime" in f:
-        tcb = ak.to_numpy(arr["TCBTRGTime"]).astype(np.float64)
-        ref = ak.to_numpy(ak.fill_none(ak.firsts(arr["F_WaveStartTime"]), np.nan)).astype(np.float64)
-        k = np.where(np.isnan(ref), 0.0, _fold(np.nan_to_num(ref) - tcb))
-        arr["TCBTRGTime"] = tcb + np.maximum(k, 0.0)
-        late = np.maximum(-k, 0.0)                       # >= 0, nonzero on old-pipeline wrap rows
-        if late.any():
-            for b in ("F_WaveStartTime", "S_WaveStartTime"):
-                if b in f:
-                    arr[b] = arr[b] + late
-    if "S_WaveStartTime" in f:
-        ws = arr["S_WaveStartTime"]
-        if "S_PeakTime" in f:
-            pk = arr["S_PeakTime"]
-            hit = ws + pk
-            arr["S_PeakTime"] = ak.where(hit == 0, pk, pk + _fold(ws - hit))
-        if "S_VETO_DeltaT" in f:
-            dt = arr["S_VETO_DeltaT"]
-            arr["S_VETO_DeltaT"] = ak.where(dt == -9999, dt, dt + _fold(ws - dt))
-    return arr
 
 
 def last_trgnum(files):
