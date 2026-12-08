@@ -145,30 +145,42 @@ def _fold(d):
 
 
 def unwrap_tcb(arr):
-    """Undo the TCB wrap in PRD files made before the EventMatcher fix (in place, returns arr).
+    """Undo the 2^24 us TCB wrap left in official PRD files (in place, returns arr).
 
-    Those files store TCBTRGTime, S_PeakTime and S_VETO_DeltaT in the wrapped TCB frame:
-    after the k-th wrap of a run they are off by k * 2^24 us. F_/S_WaveStartTime do not
-    wrap, so each value is moved by the multiple of the wrap that brings it next to them:
-      TCBTRGTime     next to F_WaveStartTime[0]        (TCBTRGTime - F_WaveStartTime = 2 DLY)
-      S_PeakTime     S_WaveStartTime + S_PeakTime (hit time) next to S_WaveStartTime;
-                     rows without a hit (S_PeakTime = -S_WaveStartTime) are left as they are
-      S_VETO_DeltaT  next to S_WaveStartTime; -9999 is left as it is
-    Fixed files and MC come out unchanged. ``arr`` is an awkward record array of the
-    Event tree; branches that are missing are skipped.
+    What the /store PRD files carry (checked 2026-12, see reneAT PR #7):
+      runs <= ~3461 (old pipeline, cycle counter): TCBTRGTime is unwrapped, but on the one
+          row at each wrap F_/S_WaveStartTime are 2^24 us too small (off-by-one in the old
+          timecorrection()); TCBTRGTime - F_WaveStartTime = DLY.
+      runs ~3594-4287: TCBTRGTime wraps; S_PeakTime is fine (window time, ~0-1000 ns);
+          TCBTRGTime - F_WaveStartTime = 2 DLY.
+      runs >= ~4288 (with S_VETO_DeltaT): TCBTRGTime, S_PeakTime and S_VETO_DeltaT wrap;
+          S_PeakTime = hit time - S_WaveStartTime (DLY larger than before).
+    F_/S_WaveStartTime are the monotone trigger time in the newer files, so the wrap is the
+    multiple k (in ns) of 2^24 us nearest to F_WaveStartTime[0] - TCBTRGTime:
+      k > 0: TCBTRGTime is wrapped, add k wraps to it;
+      k < 0: (old pipeline) the WaveStartTimes of that row lack -k wraps, add them there.
+    S_PeakTime (hit rows, S_ADC > 0 or S_PeakTime != -S_WaveStartTime) and S_VETO_DeltaT
+    (!= -9999) are moved next to S_WaveStartTime. The S_PeakTime definition change at ~4288
+    is not undone. Correct files and MC come out unchanged. ``arr`` is an awkward record
+    array of the Event tree; missing branches are skipped.
     """
     f = arr.fields
     if "TCBTRGTime" in f and "F_WaveStartTime" in f:
         tcb = ak.to_numpy(arr["TCBTRGTime"]).astype(np.float64)
-        ref = ak.to_numpy(ak.firsts(arr["F_WaveStartTime"]))
-        ok = ~np.isnan(ref) if np.issubdtype(ref.dtype, np.floating) else np.ones(len(ref), bool)
-        arr["TCBTRGTime"] = tcb + np.where(ok, _fold(np.nan_to_num(ref) - tcb), 0.0)
+        ref = ak.to_numpy(ak.fill_none(ak.firsts(arr["F_WaveStartTime"]), np.nan)).astype(np.float64)
+        k = np.where(np.isnan(ref), 0.0, _fold(np.nan_to_num(ref) - tcb))
+        arr["TCBTRGTime"] = tcb + np.maximum(k, 0.0)
+        late = np.maximum(-k, 0.0)                       # >= 0, nonzero on old-pipeline wrap rows
+        if late.any():
+            for b in ("F_WaveStartTime", "S_WaveStartTime"):
+                if b in f:
+                    arr[b] = arr[b] + late
     if "S_WaveStartTime" in f:
         ws = arr["S_WaveStartTime"]
         if "S_PeakTime" in f:
-            hit = ws + arr["S_PeakTime"]
-            arr["S_PeakTime"] = ak.where(hit == 0, arr["S_PeakTime"],
-                                         arr["S_PeakTime"] + _fold(ws - hit))
+            pk = arr["S_PeakTime"]
+            hit = ws + pk
+            arr["S_PeakTime"] = ak.where(hit == 0, pk, pk + _fold(ws - hit))
         if "S_VETO_DeltaT" in f:
             dt = arr["S_VETO_DeltaT"]
             arr["S_VETO_DeltaT"] = ak.where(dt == -9999, dt, dt + _fold(ws - dt))
