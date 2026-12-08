@@ -15,6 +15,7 @@ per-pulse median rise time (linear interpolation between samples) is given too.
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+_trapz = getattr(np, "trapezoid", None) or np.trapz   # numpy >= 2.0 has trapezoid; trapz removed later
 sys.path.insert(0, os.path.dirname(__file__))
 from pulse import isolated_spe
 
@@ -61,7 +62,7 @@ def one(args):
 
 
 def stats(t, y):
-    y = y / np.trapz(y, t)
+    y = y / _trapz(y, t)
     m = y.max(); k = int(y.argmax())
     up = np.interp([0.1 * m, 0.5 * m, 0.9 * m], y[:k + 1], t[:k + 1])
     dn = t[k:][np.nonzero(y[k:] < 0.5 * m)[0][0]] if (y[k:] < 0.5 * m).any() else np.nan

@@ -6,7 +6,7 @@ A lightweight production and analysis tools for RENE experiment
 데이터와 MC가 같은 정의(`qsum.compute_channel`)를 거치므로 바로 겹쳐 볼 수 있습니다.
 
 ```bash
-mamba activate hep2026.01
+mamba activate /path/to/envs/ratpac4    # renesim rat4.4.x와 같은 환경 (environment.yml)
 source /path/to/reneAT/setup.sh          # PYTHONPATH(python/), PATH(bin/) 설정
 
 reneat runs --source Cs137 --first 4100 --last 4240         # 런 카탈로그 조회 (bad run 제외)
@@ -68,7 +68,7 @@ reneat watch --first 4370 --dry-run             # 처리할 런만 보기
 - `trend`: `<out>/dqm/trend.csv`, `trend.png`, 전체 런 표 `index.html`.
 - `watch`: PRD 파일이 `--min-age`(기본 2시간) 동안 바뀌지 않았고 카탈로그에 종료 시각이 있는 런 가운데
   DQM이 없거나 PRD보다 오래된 런을 처리합니다. cron 예:
-  `0 * * * * bash -lc 'mamba activate hep2026.01; source /path/to/reneAT/setup.sh; RENE_PROMPT=/path/to/prompt reneat watch --first 4370 --mode slurm' >> watch.log 2>&1`
+  `0 * * * * bash -lc 'mamba activate /path/to/envs/ratpac4; source /path/to/reneAT/setup.sh; RENE_PROMPT=/path/to/prompt reneat watch --first 4370 --mode slurm' >> watch.log 2>&1`
 - 시간: 런 안의 시간은 TCB 경과 시간이고, sub-run 사이는 앞 sub-run 마지막과 다음 sub-run 첫 엔트리의 TCB 차이(16.78 s 주기)로 잇습니다.
   veto 채널은 SADC 채널 번호(1부터)와 `S_PmtID`로만 표시합니다.
 
@@ -126,7 +126,7 @@ Production/
 ## Flat analysis ntuple production
 RAW 데이터로부터 flat ntuple을 생성합니다. 다음 순서로 진행합니다.
 
-- (로그인 할 때마다) hep2026.01 mamba환경 진입
+- (로그인 할 때마다) ratpac4 mamba 환경 진입
 - (한번만) `libRawObjs.so` 라이브러리 파일 빌드
 - (한번만) 데이터 디렉토리 링크 및 출력 디렉토리 설정
 - `raw2flat.py` 를 이용해 RAW 파일을 flat ntuple 생성
@@ -139,7 +139,7 @@ RAW 데이터로부터 flat ntuple을 생성합니다. 다음 순서로 진행�
 경희대 환경에서는 mamba를 이용하여 root 및 관련 패키지를 사용합니다.
 잘 되지 않으면 아래 Troubleshooting 섹션을 확인 해 보세요.
 ```bash
-mamba activate hep2026.01 ## 로그인 할 때마다.
+mamba activate /path/to/envs/ratpac4 ## 로그인 할 때마다.
 export LANG=en_US.UTF-8 ## LANG=C에서 빌드 문제 생기는 경우가 있었음.
 
 cd Production/RawObjs
@@ -149,6 +149,8 @@ cd ../EventMatcher
 make clean && make
 ```
 위 명령어 실행 뒤 `Production/RawObjs/libRawObjs.so`와 `Production/EventMatcher/libEventMatcher.so` 파일이 생성되어 있어야 합니다.
+
+환경(ROOT 버전)을 바꾸면 두 라이브러리를 `make clean && make`로 다시 빌드해야 합니다. 예전 hep2026.01(ROOT 6.28)로 빌드한 `.so`를 ratpac4(ROOT 6.40)에서 불러오면 segfault가 납니다.
 
 #### 2. 데이터 디렉토리 링크 및 출력 디렉토리 설정
 `raw2flat.py`는 `Production/` 아래에 다음 세 디렉토리가 있어야 합니다.
@@ -176,7 +178,7 @@ ln -s /store/cpnr-data/RENE/PRD/ PRD
 ### Production
 아래와 같이 production을 진행합니다.
 ```bash
-mamba activate hep2026.01 ## 로그인 할 때마다.
+mamba activate /path/to/envs/ratpac4 ## 로그인 할 때마다.
 export LANG=en_US.UTF-8 ## LANG=C에서 빌드 문제 생기는 경우가 있었음.
 
 cd Production
@@ -195,7 +197,7 @@ sbatch run_comparePRD.sh <RUN_NUMBER>  # 두 PRD 파일 내용 비교 검증
 
 ## Troubleshooting
 ### mamba 환경 동작 문제
-micromamba를 이용합니다. `mamba activate hep2026.01` 이 동작하지 않으면,
+micromamba를 이용합니다. `mamba activate` 가 동작하지 않으면,
 `~/.bashrc` 파일에 아래 내용을 추가한 다음 다시 로그인 뒤 재시도 해 봅니다.
 
 ```bash
@@ -213,12 +215,11 @@ unset __mamba_setup
 # <<< mamba initialize <<<
 ```
 
-경희대 환경 외의 다른 리눅스 환경에서 실행한다면 mamba 환경이 세팅되어 있지 않을 수 있습니다.
-hep2026.01 환경은 아래 명령어를 이용할 수 있습니다. 
-`environment.yml` 파일은 본 repository에서 찾을 수 있습니다.
+기본 환경은 renesim rat4.4.x와 같은 ratpac4입니다. renesim의 `config/conda/ratpac4.yml`에 reneAT가 직접 쓰는 awkward, pyyaml을 더한 것이 본 repository의 `environment.yml`입니다.
 ```bash
-mamba env create -f environment.yml
+mamba env create -p /path/to/envs/ratpac4 -f environment.yml
 ```
+예전 hep2026.01(ROOT 6.28, numpy 1.26)에서도 분석 코드는 돌지만, 새로 설정한다면 ratpac4를 쓰세요.
 
 ### 실행시 라이브러리 로딩 문제
 - `LANG=C`일때 라이브러리 로딩 문제:
