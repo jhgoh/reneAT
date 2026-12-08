@@ -68,13 +68,18 @@ def expand(inputs, base=None):
     return files
 
 
-def iterate(files, branches, step_size="200 MB", entry_stop=None):
+def iterate(files, branches, step_size="200 MB", entry_stop=None, unwrap=True):
     """Yield (file_index, path, entry_start, arrays) over the Event tree.
 
     ``arrays`` is an awkward record array of ``branches``; ``entry_start`` is
     the Event-tree entry of its first row inside ``path``.
     ``entry_stop`` caps the total number of entries read over all files.
+    ``unwrap``: undo the TCB wrap of the time branches with ``unwrap_tcb`` (the reference
+    WaveStartTime branches are read for it and dropped again if not asked for).
     """
+    branches = list(branches)
+    do_unwrap = unwrap and bool(set(branches) & set(_TIME_BRANCHES))
+    extra = [b for b in _TIME_REFS if b not in branches] if do_unwrap else []
     left = entry_stop
     for i, fn in enumerate(files):
         if left is not None and left <= 0:
@@ -82,8 +87,13 @@ def iterate(files, branches, step_size="200 MB", entry_stop=None):
         with uproot.open(fn) as f:
             tree = f["Event"]
             stop = tree.num_entries if left is None else min(left, tree.num_entries)
+            read = branches + [b for b in extra if b in tree]
             start = 0
-            for arr in tree.iterate(branches, step_size=step_size, entry_stop=stop, library="ak"):
+            for arr in tree.iterate(read, step_size=step_size, entry_stop=stop, library="ak"):
+                if do_unwrap:
+                    arr = unwrap_tcb(arr)
+                    if len(read) > len(branches):
+                        arr = arr[branches]
                 yield i, fn, start, arr
                 start += len(arr)
             if left is not None:
@@ -98,6 +108,9 @@ def waveform(arr, ch, dtype=np.float64):
 # TCBTRGTime is in ns and wraps every 2^24 us (16.78 s); TrgNum is not usable as a clock
 # either (it restarts within long runs, e.g. 4099).
 TCB_WRAP_NS = float(2 ** 24 * 1000)
+# branches unwrap_tcb touches, and the ones it needs to do so
+_TIME_BRANCHES = ("TCBTRGTime", "F_WaveStartTime", "S_WaveStartTime", "S_PeakTime", "S_VETO_DeltaT")
+_TIME_REFS = ("TCBTRGTime", "F_WaveStartTime", "S_WaveStartTime")
 
 
 class TCBClock:
