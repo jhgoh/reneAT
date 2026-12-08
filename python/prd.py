@@ -139,6 +139,42 @@ class TCBClock:
         return self.elapsed_ns * 1e-9
 
 
+def _fold(d):
+    """Multiple of TCB_WRAP_NS nearest to d."""
+    return np.rint(d / TCB_WRAP_NS) * TCB_WRAP_NS
+
+
+def unwrap_tcb(arr):
+    """Undo the TCB wrap in PRD files made before the EventMatcher fix (in place, returns arr).
+
+    Those files store TCBTRGTime, S_PeakTime and S_VETO_DeltaT in the wrapped TCB frame:
+    after the k-th wrap of a run they are off by k * 2^24 us. F_/S_WaveStartTime do not
+    wrap, so each value is moved by the multiple of the wrap that brings it next to them:
+      TCBTRGTime     next to F_WaveStartTime[0]        (TCBTRGTime - F_WaveStartTime = 2 DLY)
+      S_PeakTime     S_WaveStartTime + S_PeakTime (hit time) next to S_WaveStartTime;
+                     rows without a hit (S_PeakTime = -S_WaveStartTime) are left as they are
+      S_VETO_DeltaT  next to S_WaveStartTime; -9999 is left as it is
+    Fixed files and MC come out unchanged. ``arr`` is an awkward record array of the
+    Event tree; branches that are missing are skipped.
+    """
+    f = arr.fields
+    if "TCBTRGTime" in f and "F_WaveStartTime" in f:
+        tcb = ak.to_numpy(arr["TCBTRGTime"]).astype(np.float64)
+        ref = ak.to_numpy(ak.firsts(arr["F_WaveStartTime"]))
+        ok = ~np.isnan(ref) if np.issubdtype(ref.dtype, np.floating) else np.ones(len(ref), bool)
+        arr["TCBTRGTime"] = tcb + np.where(ok, _fold(np.nan_to_num(ref) - tcb), 0.0)
+    if "S_WaveStartTime" in f:
+        ws = arr["S_WaveStartTime"]
+        if "S_PeakTime" in f:
+            hit = ws + arr["S_PeakTime"]
+            arr["S_PeakTime"] = ak.where(hit == 0, arr["S_PeakTime"],
+                                         arr["S_PeakTime"] + _fold(ws - hit))
+        if "S_VETO_DeltaT" in f:
+            dt = arr["S_VETO_DeltaT"]
+            arr["S_VETO_DeltaT"] = ak.where(dt == -9999, dt, dt + _fold(ws - dt))
+    return arr
+
+
 def last_trgnum(files):
     """Largest TrgNum in the last file (the run's trigger count if all files are given)."""
     with uproot.open(files[-1]) as f:

@@ -35,6 +35,9 @@ reneat overview --set Cs137 data_4185.root data_4099.root mc_Cs137.root \
 - 데이터 livetime = 읽은 이벤트들의 TCBTRGTime 경과 시간. TCBTRGTime은 ns 단위이고 2^24 µs(16.78 s)마다
   되감기므로 이를 풀어서 더합니다 (`prd.TCBClock`). TrgNum은 긴 런 안에서 다시 시작하고(예: 4099),
   카탈로그 `nfadc`는 PRD 이벤트 수와 다를 수 있어(예: 4185) 쓰지 않습니다.
+- 2026-12 EventMatcher 수정 전에 만든 PRD는 `TCBTRGTime`, `S_PeakTime`, `S_VETO_DeltaT`가 TCB 랩마다
+  2^24 µs씩 어긋나 있습니다. 트리거 간 시간차나 veto 시간을 쓸 때는 `prd.unwrap_tcb(arr)`로 먼저 풉니다
+  (`F_/S_WaveStartTime` 기준이라 재처리한 파일이나 MC에는 변화가 없습니다).
 - 경로는 환경변수 `RENE_PRD`, `RENE_DB`, `RENE_CONFIG`로 바꿀 수 있습니다 (기본: `/store/cpnr-data/RENE/...`).
 - 파이썬에서 직접 쓸 때는 `setup.sh` 후 `import ntuple, compare` 처럼 불러옵니다.
 - Qsum 정의(pedestal 0–99, 신호 100–349, tail 300–349 샘플)는 W.J. Lee의 ChargeSum을 따릅니다 (`qsum.QSumConfig`).
