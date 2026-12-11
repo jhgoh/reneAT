@@ -24,8 +24,10 @@ reneat overview --set Cs137 data_4185.root data_4099.root mc_Cs137.root \
 |------|------|
 | `python/prd.py` | PRD 파일 찾기(`run_files`), 청크 단위 읽기, 채널 맵 (ch0 = PMT A, ch1 = PMT B) |
 | `python/catalog.py` | DAQ 런 카탈로그(sqlite, 읽기 전용), bad run 목록, 선원 이름 파싱 |
-| `python/qsum.py` | pedestal, Qsum, Qtail, fired bin, 펄스 높이·위치 |
+| `python/qsum.py` | pedestal, Qsum, Qtail, fired bin, 펄스 높이·위치, CFD 시간(Tcfd) |
 | `python/ntuple.py` | 트리거별 feature ntuple. 데이터는 livetime, MC는 생성 사건 수와 truth(Equench, NPE 등)를 함께 저장 |
+| `python/calib.py` | ntuple의 Qsum, Tcfd를 p.e.(NPE_c)와 시간(T_c, ns)으로 변환. 상수는 `db/calib.json` (run_range [0,0] 기본값, 데이터·MC 별도) |
+| `python/vertex.py` | 전하 비대칭과 시간차를 함께 쓰는 x 재구성. MC로 학습, 위치·시간·위치 보정 광량(X, T, N)과 각각의 σ 출력 |
 | `python/compare.py` | 라이브타임 정규화 배경 빼기, MC 스케일 fit, A/B 비, 평균 펄스 모양 |
 | `python/prompt.py` | sub-run 단위 prompt 처리 (FADC feature 트리 + 점검·히스토그램 요약) |
 | `python/dqm.py` | 런 단위 DQM 페이지, 런 간 trend |
