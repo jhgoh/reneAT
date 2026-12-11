@@ -142,8 +142,10 @@ class VertexModel:
         for arr in (sa, st, rh):                    # fill sparse cells from the nearest x bin
             for j in range(self.n_sbins):
                 g = np.isfinite(arr[:, j])
-                if g.any():
-                    arr[~g, j] = np.interp(xc[~g], xc[g], arr[g, j])
+                if not g.any():
+                    raise ValueError(f"light bin {j} has no x cell with >= {min_cell} events; "
+                                     "use fewer n_sbins, a larger xbin or a smaller min_cell")
+                arr[~g, j] = np.interp(xc[~g], xc[g], arr[g, j])
         self.xc, self.sedges = xc.tolist(), q.tolist()
         self.sig_a, self.sig_t, self.rho = sa.tolist(), st.tolist(), rh.tolist()
 
@@ -251,6 +253,7 @@ class VertexModel:
             k = chi.argmin(axis=1)
             r = np.arange(len(k))
             cmin = chi[r, k]
+            o = o & np.isfinite(cmin)                # no finite chi2 on the grid -> no position
             # parabolic refinement
             km, kp = np.clip(k - 1, 0, len(grid) - 1), np.clip(k + 1, 0, len(grid) - 1)
             c_m, c_p = chi[r, km], chi[r, kp]
