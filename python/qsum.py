@@ -30,6 +30,7 @@ class QSumConfig:
                  fired_nsigma=5.0,
                  ped_mode="parity",       # "parity": even and odd samples get their own pedestal; "single"
                  ped_reject=None,         # e.g. 4.0: drop pedestal samples > 4 sigma (MAD) from the median
+                 cfd_frac=0.2,            # constant-fraction time: crossing of cfd_frac * height before the peak
                  dead_thr=1_000_000):     # Run-tree F_THR above this => channel disabled
         self.ped1, self.ped2 = ped1, ped2
         self.sig1, self.sig_len = sig1, sig_len
@@ -40,12 +41,13 @@ class QSumConfig:
         self.fired_nsigma = fired_nsigma
         self.ped_mode = ped_mode
         self.ped_reject = ped_reject
+        self.cfd_frac = cfd_frac
         self.dead_thr = dead_thr
 
     def as_dict(self):
         return {k: getattr(self, k) for k in
                 ("ped1", "ped2", "sig1", "sig_len", "sig2", "tail_mode",
-                 "tail1", "tail_off", "fired_mode", "fired_nsigma", "ped_mode", "ped_reject", "dead_thr")}
+                 "tail1", "tail_off", "fired_mode", "fired_nsigma", "ped_mode", "ped_reject", "cfd_frac", "dead_thr")}
 
 
 def _clipped_mean(x, k):
@@ -81,6 +83,10 @@ def compute_channel(wave, thr, cfg):
     come at a steady rate (e.g. ~MHz single p.e. from the Am-241 gammas of the AmBe source),
     so the plain mean also removes, on average, the pile-up they add to the signal window.
     ped_max is the largest excursion in the pedestal window above the pedestal (pile-up tag).
+
+    tcfd is the constant-fraction time in samples (float): the last crossing of
+    cfd_frac * height on the leading edge before the peak, linearly interpolated between
+    samples; NaN when height <= 0 or no crossing is found in the signal window.
     """
     wave = np.asarray(wave, dtype=np.float64)
 
@@ -132,9 +138,21 @@ def compute_channel(wave, thr, cfg):
     height = np.take_along_axis(ws, peak[:, None], axis=1)[:, 0]
     peak = peak + cfg.sig1
 
+    # constant-fraction time on the leading edge
+    lev = cfg.cfd_frac * height
+    k = np.arange(ws.shape[1])[None, :]
+    below = (ws < lev[:, None]) & (k < (peak - cfg.sig1)[:, None])
+    ok = below.any(axis=1) & (height > 0)
+    j = ws.shape[1] - 1 - below[:, ::-1].argmax(axis=1)          # last sample below the level
+    j = np.minimum(j, ws.shape[1] - 2)
+    a0 = np.take_along_axis(ws, j[:, None], axis=1)[:, 0]
+    a1 = np.take_along_axis(ws, (j + 1)[:, None], axis=1)[:, 0]
+    frac = np.divide(lev - a0, a1 - a0, out=np.zeros_like(a0), where=a1 > a0)
+    tcfd = np.where(ok, cfg.sig1 + j + frac, np.nan)
+
     return dict(ped=ped, ped_rms=ped_rms, ped_eo=ped_eo, ped_max=ped_max, qsum=qsum,
                 qtail=qtail, rtail=rtail, fired=fired,
-                height=height, peak=peak)
+                height=height, peak=peak, tcfd=tcfd)
 
 
 def active_channels(run_tree, cfg):

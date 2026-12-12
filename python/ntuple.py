@@ -2,7 +2,7 @@
 PRD (data or MC) -> per-trigger feature ntuple with one common definition.
 
 Every FADC trigger gets, per channel c (0 = PMT A, 1 = PMT B):
-    Ped_c, PedRMS_c, Qsum_c, Qtail_c, Rtail_c, Fired_c, Height_c, Peak_c
+    Ped_c, PedRMS_c, Qsum_c, Qtail_c, Rtail_c, Fired_c, Height_c, Peak_c, Tcfd_c
 computed by ``qsum.compute_channel`` with one ``QSumConfig``.
 Data and MC therefore go through exactly the same code path.
 
@@ -30,7 +30,7 @@ import prd
 from qsum import QSumConfig, compute_channel
 
 FEATURES = {"ped": "Ped", "ped_rms": "PedRMS", "ped_eo": "PedEO", "ped_max": "PedMax", "qsum": "Qsum", "qtail": "Qtail",
-            "rtail": "Rtail", "fired": "Fired", "height": "Height", "peak": "Peak"}
+            "rtail": "Rtail", "fired": "Fired", "height": "Height", "peak": "Peak", "tcfd": "Tcfd"}
 INT_FEATURES = {"fired", "peak"}
 MC_TRUTH = {"Trig_T": "TrigT", "Trig_Edep": "Edep", "Trig_Equench": "Equench",
             "Trig_NPEA": "NPEA", "Trig_NPEB": "NPEB",

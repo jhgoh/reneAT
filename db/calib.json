@@ -1,0 +1,11 @@
+{
+ "comment": "Per-channel calibration constants used by python/calib.py. run_range [0, 0] is the default for every run; a later entry with a real run range overrides it for those runs. Data and MC entries are separate.",
+ "pc_per_adc_sample": 0.01953125,
+ "pc_per_adc_sample_note": "2 V / 4096 counts (FADC500 manual, renesim DAQ.ratdb) x 2 ns / 50 ohm",
+ "entries": [
+  {"run_range": [0, 0], "mc": false, "spe_pc": [1.12, 1.12], "t_offset_ns": [0.0, 0.0],
+   "source": "nominal gain 7e6 at the HV setting of both PMTs (as renesim and the official code); no channel time offset"},
+  {"run_range": [0, 0], "mc": true, "spe_pc": [1.12, 1.12], "t_offset_ns": [0.0, 0.0],
+   "source": "renesim r12860_A/B single-p.e. peak charge (pmt_response/realistic.ratdb)"}
+ ]
+}
