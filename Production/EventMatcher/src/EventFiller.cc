@@ -4,6 +4,21 @@
 
 #include <sstream>
 
+namespace {
+  // TCB trigger time and SADC channel time are 2^24 us counters (in ns): they wrap every ~16.8 s.
+  // EventInfo::GetTriggerTime() is a free-running counter and does not wrap.
+  const long long kTCBWrapNs = 16777216000LL;
+
+  // a - b folded into [-W/2, W/2)
+  long long wrapDiff(long long a, long long b)
+  {
+    long long d = (a - b) % kTCBWrapNs;
+    if ( d >= kTCBWrapNs/2 ) d -= kTCBWrapNs;
+    else if ( d < -kTCBWrapNs/2 ) d += kTCBWrapNs;
+    return d;
+  }
+}
+
 EventFiller::EventFiller(const std::string& fName, const RunInfo& runInfo)
   : runInfo_(runInfo)
 {
@@ -80,12 +95,18 @@ EventFiller::~EventFiller()
 
 void EventFiller::Fill(EventInfo* eFADC, EventInfo* eSADC, FChannelData* fCh, AChannelData* aCh)
 {
-  b_TrgNum_     = eFADC->GetTriggerNumber();
-  b_TCBTRGTime_ = (double)eFADC->GetTCBTriggerTime();
+  // Unwrap the TCB times with the monotone trigger time of the same board:
+  // tcb = trg + DLY (mod 2^24 us), so the folded difference is small.
+  const long long trgFADC = (long long)eFADC->GetTriggerTime();
+  const long long trgSADC = (long long)eSADC->GetTriggerTime();
+  const long long tcbFADC = trgFADC + wrapDiff((long long)eFADC->GetTCBTriggerTime(), trgFADC);
+  const long long tcbSADC = trgSADC + wrapDiff((long long)eSADC->GetTCBTriggerTime(), trgSADC);
 
-  const double trgTimeFADC = (double)eFADC->GetTriggerTime();
-  const double trgTimeSADC = (double)eSADC->GetTriggerTime();
-  const double tcbTimeSADC = (double)eSADC->GetTCBTriggerTime();
+  b_TrgNum_     = eFADC->GetTriggerNumber();
+  b_TCBTRGTime_ = (double)tcbFADC;
+
+  const double trgTimeFADC = (double)trgFADC;
+  const double trgTimeSADC = (double)trgSADC;
 
   // FADC channels
   int hasFADCOverThr = 0;
@@ -121,7 +142,12 @@ void EventFiller::Fill(EventInfo* eFADC, EventInfo* eSADC, FChannelData* fCh, AC
     b_S_ADC_[iCH]           = adc;
     b_S_THR_[iCH]           = (unsigned short)runInfo_.S_THR[iCH];
     b_S_WaveStartTime_[iCH] = trgTimeSADC - runInfo_.S_DLY[iCH];
-    b_S_PeakTime_[iCH]      = (double)ch->GetTime() - (tcbTimeSADC - runInfo_.S_DLY[iCH]);
+    // S_PeakTime is measured from the window start: S_WaveStartTime + S_PeakTime = hit time.
+    // The channel time is a wrapped TCB time, so place it next to the unwrapped TCB time first.
+    // GetTime() = 0 means no hit; S_PeakTime is then -S_WaveStartTime (hit time 0).
+    const long long chTime = (long long)ch->GetTime();
+    const long long hitTime = chTime == 0 ? 0 : tcbSADC + wrapDiff(chTime, tcbSADC);
+    b_S_PeakTime_[iCH]      = (double)hitTime - b_S_WaveStartTime_[iCH];
 
     if ( adc > runInfo_.S_THR[iCH] ) hasSADCOverThr = true;
   }
