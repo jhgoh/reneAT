@@ -1,0 +1,206 @@
+# RENE veto channel map per period: Hwangchil (H2025B, H2025D) and Yeonggwang (Y2026B).
+# Every panel is written out; read the rows, never derive them.
+# Period names: H = Hwangchil (open field), Y = Yeonggwang (RENO tunnel hall); -1, -2 = sub-periods.
+# Frame and names = renesim veto geometry, the same at both sites:
+#   x: Front = ID PMT B end (x>0), Back = ID PMT A end (x<0)
+#   y: Left = reactor-core side (-y), Right = +y
+#   z: Top / Middle / Bottom
+# veto.layout: detector = panels on the detector faces; stack = panels stacked for tests (other names).
+# veto.stacks: <group>: <slot>: one panel.
+#   detector: group = face (Left, Top, Right, Front, Back);
+#             slot = Top/Middle/Bottom on Left, Right, Front, Back; Left/Center/Right on Top.
+#   Unknown: list of panels whose position is not recorded.
+#   id = chalk number on the panel,
+#   ch = SADC channels (1-based), pmt = PMT labels from the DAQ config (S_PmtID),
+#   ends = end of the panel where each PMT sits. ch[i], pmt[i], ends[i] belong together.
+# runs, dates: [first, last]; dates = start dates (run catalog) of the first and last runs in the range that have one.
+# status: confirmed = from records and agrees with data;
+#         yg_template = layout not recorded for the period; Y2026B layout placed by panel PMT pair, checked with data only (see data_notes).
+# data_notes: "recorded:" = photo, sheet or whiteboard; "data:" = seen in data only. null = not recorded.
+#   data_notes are observations only and are never applied to the rows.
+# Keep the Y2026B rows equal to renesim VETO_CHMAP.
+
+periods:
+  - name: H2025B-1
+    runs: [1699, 1730]
+    dates: [2025-01-29, 2025-02-21]
+    status: yg_template
+    veto:
+      layout: detector
+      stacks:
+        Left:
+          Top:    {id:  7, ch: [13, 14], pmt: [22, 12], ends: [null, null]}
+          Middle: {id:  8, ch: [15, 16], pmt: [10,  7], ends: [null, null]}
+          Bottom: {id:  9, ch: [17, 18], pmt: [ 8, 19], ends: [null, null]}
+        Top:
+          Left:   {id:  6, ch: [11, 12], pmt: [ 1,  3], ends: [null, null]}
+          Center: {id:  5, ch: [ 9, 10], pmt: [ 2, 18], ends: [null, null]}
+          Right:  {id:  4, ch: [ 7,  8], pmt: [ 4,  5], ends: [null, null]}
+        Right:
+          Top:    {id:  3, ch: [ 5,  6], pmt: [15, 30], ends: [null, null]}
+          Middle: {id:  2, ch: [ 3,  4], pmt: [24,  9], ends: [Back, Front]}
+          Bottom: {id:  1, ch: [ 1,  2], pmt: [38, 27], ends: [Back, Front]}
+        Front:
+          Top:    {id: 13, ch: [25, 26], pmt: [20,  6], ends: [null, null]}
+          Middle: {id: 14, ch: [27, 28], pmt: [16, 17], ends: [null, null]}
+          Bottom: {id: 15, ch: [29, 30], pmt: [21, 13], ends: [null, null]}
+        Back:
+          Top:    {id: 11, ch: [23, 24], pmt: [23, 25], ends: [Right, Left]}
+          Middle: {id: 12, ch: [21, 22], pmt: [26, 11], ends: [Right, Left]}
+          Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [Right, Left]}
+    data_notes:
+      - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
+      - "LAYOUT FOLLOWS THE Y2026B TEMPLATE rotated by 180 deg about z (Front<->Back, Left<->Right); panels identified by their PMT pair"
+      - "recorded: Back wall #11 top, #12 middle, #10 bottom (end-wall photo, wall = Left on the photo right; 2025-03 slide photo, same order); B-serial labels top B2, middle B3"
+      - "data: long-panel heights (top+side pairs: Bottom 67 %, Middle 29 %, Top 4 %, as the toy) agree; Left vs Right cannot be told from data (open field)"
+      - "recorded: Right Bottom PMT 38 and Right Middle PMT 24 at the Back end (2025-03 slide photo)"
+      - "recorded: Back wall Right-end PMTs bottom->top 28, 26, 23 (2025-03 slide photo; 23 not certain, data agree)"
+      - "data: end-wall + side-panel pairs through the ID cross the detector (end-wall hit at the far end; checked on Y2026B, known ends); Back odd PMTs 28/26/23 sit on the ch 1-6 side = Right, as the photo"
+      - "data: odd channel of every long and top panel (ch 1,3,...,17) behaves as the Back end in H2025B (ends of P3-P9 not recorded, left null)"
+      - "consistent: B2 = PMT 23/25, B3 = 26/11, B1 = 29/28 (2024 test, YG photo + map); data: ch 23/24 top, 21/22 middle, 25/26 top of the Front wall; end walls 10-12 at the ID PMT A end"
+      - "Left/Right of the long and top panels from the numbering rule seen on the photo in the 2025-12-29 slide (taken before 12-29, after the 2025-04 teardown); not recorded for this period; other ends left null (DAQ label order within a pair is not reliable)"
+      - "2025-01 sheet numbering VETO11 = PMT 26/11, VETO12 = 23/25 follows the YG chalk; the Hwangchil chalk #11/#12 sit on the other two panels"
+      - "data: sat2 exactly-2-panel shares differ from H2025B-2 (step between run 1721, 2025-02-14, and 1736, 2025-02-22): Top Left + Left Bot, Top Right + Right Bot, Top Ctr + Left/Right Mid at ~0.6 x B-2, Top + Front/Back Mid 0.7-0.8; single-panel rates, ID saturation and pedestals unchanged; ch 7/8 S_ADC median 1513 vs 2426, ch 11/12 1739 vs 1486; not reproduced by moving panels in the straight-track toy; cause not recorded - keep B-1 separate"
+  - name: H2025B-2
+    runs: [1731, 1946]
+    dates: [2025-02-22, 2025-04-01]
+    status: yg_template
+    veto:
+      layout: detector
+      stacks:
+        Left:
+          Top:    {id:  7, ch: [13, 14], pmt: [22, 12], ends: [null, null]}
+          Middle: {id:  8, ch: [15, 16], pmt: [10,  7], ends: [null, null]}
+          Bottom: {id:  9, ch: [17, 18], pmt: [ 8, 19], ends: [null, null]}
+        Top:
+          Left:   {id:  6, ch: [11, 12], pmt: [ 1,  3], ends: [null, null]}
+          Center: {id:  5, ch: [ 9, 10], pmt: [18,  2], ends: [null, null]}
+          Right:  {id:  4, ch: [ 7,  8], pmt: [ 4,  5], ends: [null, null]}
+        Right:
+          Top:    {id:  3, ch: [ 5,  6], pmt: [15, 30], ends: [null, null]}
+          Middle: {id:  2, ch: [ 3,  4], pmt: [24,  9], ends: [Back, Front]}
+          Bottom: {id:  1, ch: [ 1,  2], pmt: [38, 27], ends: [Back, Front]}
+        Front:
+          Top:    {id: 13, ch: [25, 26], pmt: [20,  6], ends: [null, null]}
+          Middle: {id: 14, ch: [27, 28], pmt: [16, 17], ends: [null, null]}
+          Bottom: {id: 15, ch: [29, 30], pmt: [21, 13], ends: [null, null]}
+        Back:
+          Top:    {id: 11, ch: [23, 24], pmt: [23, 25], ends: [Right, Left]}
+          Middle: {id: 12, ch: [21, 22], pmt: [26, 11], ends: [Right, Left]}
+          Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [Right, Left]}
+    data_notes:
+      - "ch 9/10 labels 2,18 -> 18,2 from run 1731: label-only change, P5 signal direction unchanged (data)"
+      - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
+      - "LAYOUT FOLLOWS THE Y2026B TEMPLATE rotated by 180 deg about z (Front<->Back, Left<->Right); panels identified by their PMT pair"
+      - "recorded: Back wall #11 top, #12 middle, #10 bottom (end-wall photo, wall = Left on the photo right; 2025-03 slide photo, same order); B-serial labels top B2, middle B3"
+      - "data: long-panel heights (top+side pairs: Bottom 67 %, Middle 29 %, Top 4 %, as the toy) agree; Left vs Right cannot be told from data (open field)"
+      - "recorded: Right Bottom PMT 38 and Right Middle PMT 24 at the Back end (2025-03 slide photo)"
+      - "recorded: Back wall Right-end PMTs bottom->top 28, 26, 23 (2025-03 slide photo; 23 not certain, data agree)"
+      - "data: end-wall + side-panel pairs through the ID cross the detector (end-wall hit at the far end; checked on Y2026B, known ends); Back odd PMTs 28/26/23 sit on the ch 1-6 side = Right, as the photo"
+      - "data: odd channel of every long and top panel (ch 1,3,...,17) behaves as the Back end in H2025B (ends of P3-P9 not recorded, left null)"
+      - "consistent: B2 = PMT 23/25, B3 = 26/11, B1 = 29/28 (2024 test, YG photo + map); data: ch 23/24 top, 21/22 middle, 25/26 top of the Front wall; end walls 10-12 at the ID PMT A end"
+      - "Left/Right of the long and top panels from the numbering rule seen on the photo in the 2025-12-29 slide (taken before 12-29, after the 2025-04 teardown); not recorded for this period; other ends left null (DAQ label order within a pair is not reliable)"
+      - "2025-01 sheet numbering VETO11 = PMT 26/11, VETO12 = 23/25 follows the YG chalk; the Hwangchil chalk #11/#12 sit on the other two panels"
+  - name: H2025D
+    runs: [2447, 3461]
+    dates: [2025-09-20, 2025-12-24]
+    status: confirmed
+    veto:
+      layout: detector
+      stacks:
+        Left:
+          Top:    {id:  7, ch: [13, 14], pmt: [22, 12], ends: [null, null]}
+          Middle: {id:  8, ch: [15, 16], pmt: [10,  7], ends: [null, null]}
+          Bottom: {id:  9, ch: [17, 18], pmt: [ 8, 19], ends: [null, null]}
+        Top:
+          Left:   {id:  6, ch: [11, 12], pmt: [ 1,  3], ends: [null, null]}
+          Center: {id:  5, ch: [ 9, 10], pmt: [18,  2], ends: [null, null]}
+          Right:  {id:  4, ch: [ 7,  8], pmt: [ 4,  5], ends: [null, null]}
+        Right:
+          Top:    {id:  3, ch: [ 5,  6], pmt: [15, 30], ends: [null, null]}
+          Middle: {id:  2, ch: [ 3,  4], pmt: [24,  9], ends: [null, null]}
+          Bottom: {id:  1, ch: [ 1,  2], pmt: [38, 27], ends: [null, null]}
+        Front:
+          Top:    {id: 13, ch: [25, 26], pmt: [20,  6], ends: [null, null]}
+          Middle: {id: 14, ch: [27, 28], pmt: [16, 17], ends: [null, null]}
+          Bottom: {id: 15, ch: [29, 30], pmt: [21, 13], ends: [null, null]}
+        Back:
+          Top:    {id: 12, ch: [21, 22], pmt: [26, 11], ends: [null, null]}
+          Middle: {id: 11, ch: [23, 24], pmt: [23, 25], ends: [null, null]}
+          Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [null, null]}
+    data_notes:
+      - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
+      - "layout from a Hwangchil photo shown in the 2025-12-29 slide (taken earlier, date unknown; on 12-29 the detector was being dismantled): Left PMT boxes top->bottom Veto 7N/8N/9N (N box at the Back end), Back wall chalk top->bottom #12, #11, #10, Right-top box Veto 3"
+      - "numbering rule (user): Right bottom->top 1,2,3; Top Right->Left 4,5,6; Left top->bottom 7,8,9; Front not seen (13-15 follow the same rule as Back, top->bottom)"
+      - "#11/#12 channels: chalk assumed to stay on its panel within Hwangchil (2025-01 photo: #11 = B2 = PMT 23/25, #12 = B3 = PMT 26/11)"
+      - "data: ch 21/22 top, ch 23/24 middle of the Back wall (agrees; H2025B data do not, so the photo fits H2025D)"
+      - "data: Front wall ch 25/26 top; long-panel heights (top+side pairs: Bottom 65 %, Middle 30 %, Top 4 %, as the toy) agree; Left vs Right cannot be told from data (open field)"
+      - "ends left null (DAQ label order within a pair is not reliable)"
+  - name: Y2026B-3893
+    runs: [3893, 3902]
+    dates: [2026-04-14, 2026-04-14]
+    status: confirmed
+    veto:
+      layout: detector
+      stacks:
+        Left:
+          Top:    {id:  3, ch: [ 3, 18], pmt: [15, 30], ends: [Front, Back]}
+          Middle: {id:  2, ch: [ 2, 17], pmt: [ 9, 24], ends: [Front, Back]}
+          Bottom: {id:  1, ch: [ 1, 16], pmt: [38, 27], ends: [Front, Back]}
+        Top:
+          Left:   {id:  4, ch: [ 4, 19], pmt: [ 4,  5], ends: [Front, Back]}
+          Center: {id:  5, ch: [ 5, 20], pmt: [ 2, 18], ends: [Front, Back]}
+          Right:  {id:  6, ch: [ 6, 21], pmt: [ 1,  3], ends: [Front, Back]}
+        Right:
+          Top:    {id:  7, ch: [ 7, 22], pmt: [12, 22], ends: [Front, Back]}
+          Middle: {id:  8, ch: [ 8, 23], pmt: [ 7, 10], ends: [Front, Back]}
+          Bottom: {id:  9, ch: [ 9, 24], pmt: [19,  8], ends: [Front, Back]}
+        Front:
+          Top:    {id: 12, ch: [14, 15], pmt: [23, 25], ends: [Left,  Right]}
+          Middle: {id: 11, ch: [12, 13], pmt: [11, 26], ends: [Left,  Right]}
+          Bottom: {id: 10, ch: [10, 11], pmt: [29, 28], ends: [Left,  Right]}
+        Back:
+          Top:    {id: 13, ch: [29, 30], pmt: [ 6, 20], ends: [Left,  Right]}
+          Middle: {id: 14, ch: [27, 28], pmt: [17, 16], ends: [Left,  Right]}
+          Bottom: {id: 15, ch: [25, 26], pmt: [13, 21], ends: [Left,  Right]}
+    data_notes:
+      - "PMT 22 (ch 22) was replaced by PMT 33 before run 3903"
+  - name: Y2026B
+    runs: [3903, 4379]
+    dates: [2026-04-14, 2026-10-13]
+    status: confirmed
+    veto:
+      layout: detector
+      stacks:
+        Left:
+          Top:    {id:  3, ch: [ 5,  6], pmt: [15, 30], ends: [Front, Back]}
+          Middle: {id:  2, ch: [ 3,  4], pmt: [ 9, 24], ends: [Front, Back]}
+          Bottom: {id:  1, ch: [ 1,  2], pmt: [38, 27], ends: [Front, Back]}
+        Top:
+          Left:   {id:  4, ch: [ 7,  8], pmt: [ 4,  5], ends: [Front, Back]}
+          Center: {id:  5, ch: [ 9, 10], pmt: [ 2, 18], ends: [Front, Back]}
+          Right:  {id:  6, ch: [11, 12], pmt: [ 1,  3], ends: [Front, Back]}
+        Right:
+          Top:    {id:  7, ch: [13, 14], pmt: [12, 33], ends: [Front, Back]}
+          Middle: {id:  8, ch: [15, 16], pmt: [ 7, 10], ends: [Front, Back]}
+          Bottom: {id:  9, ch: [17, 18], pmt: [19,  8], ends: [Front, Back]}
+        Front:
+          Top:    {id: 12, ch: [23, 24], pmt: [23, 25], ends: [Left,  Right]}
+          Middle: {id: 11, ch: [21, 22], pmt: [11, 26], ends: [Left,  Right]}
+          Bottom: {id: 10, ch: [19, 20], pmt: [29, 28], ends: [Left,  Right]}
+        Back:
+          Top:    {id: 13, ch: [29, 30], pmt: [ 6, 20], ends: [Left,  Right]}
+          Middle: {id: 14, ch: [27, 28], pmt: [17, 16], ends: [Left,  Right]}
+          Bottom: {id: 15, ch: [25, 26], pmt: [13, 21], ends: [Left,  Right]}
+    data_notes:
+      - "P1 (LeftBottom) signal direction opposite to this table (data only, unverified)"
+      - "P7 (RightTop) weak position response; whiteboard: cable 12 crushed, taped"
+      - "PMT 20 (ch 30) on a 15 m signal cable (whiteboard)"
+      - "ch 2 (PMT 27), ch 14 (PMT 33), ch 25 (PMT 13) read >= 4000 alone in ~10 % of events (runs 3903-4099)"
+
+excluded:
+  - {runs: "V2024A, V2025A", reason: "veto panels stacked as a sandwich"}
+  - {runs: "4380-4381", reason: "veto only, no ID; layout not recorded"}
+  - {runs: ">= 4382 (labelled Y2026B)", reason: "stacked veto, A-dong container tent"}
+  - {runs: "Y2026A, Y2026B 3785-3892", reason: "no SADC data"}
+# end
