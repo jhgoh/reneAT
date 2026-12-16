@@ -1,11 +1,11 @@
-# RENE veto channel map per period: Hwangchil (H2025B, H2025D) and Yeonggwang (Y2026B).
+# RENE veto channel map per period: Hwangchil (H2025B, H2025D, stacked tests V2024A, V2025A) and Yeonggwang (Y2026B).
 # Every panel is written out; read the rows, never derive them.
-# Period names: H = Hwangchil (open field), Y = Yeonggwang (RENO tunnel hall); -1, -2 = sub-periods.
+# Period names: H = Hwangchil (open field), V = Hwangchil stacked veto tests, Y = Yeonggwang (RENO tunnel hall); -1, -2 = sub-periods.
 # Frame and names = renesim veto geometry, the same at both sites:
 #   x: Front = ID PMT B end (x>0), Back = ID PMT A end (x<0)
 #   y: Left = reactor-core side (-y), Right = +y
 #   z: Top / Middle / Bottom
-# veto.layout: detector = panels on the detector faces; stack = panels stacked for tests (other names).
+# veto.layout: detector = panels on the detector faces; stack = panels stacked for tests (group = support, slot = position).
 # veto.stacks: <group>: <slot>: one panel.
 #   detector: group = face (Left, Top, Right, Front, Back);
 #             slot = Top/Middle/Bottom on Left, Right, Front, Back; Left/Center/Right on Top.
@@ -14,7 +14,7 @@
 #   ch = SADC channels (1-based), pmt = PMT labels from the DAQ config (S_PmtID),
 #   ends = end of the panel where each PMT sits. ch[i], pmt[i], ends[i] belong together.
 # runs, dates: [first, last]; dates = start dates (run catalog) of the first and last runs in the range that have one.
-# status: confirmed = from records and agrees with data;
+# status: confirmed = from records and agrees with data; recorded = from records, not checked with data;
 #         yg_template = layout not recorded for the period; Y2026B layout placed by panel PMT pair, checked with data only (see data_notes).
 # data_notes: "recorded:" = photo, sheet or whiteboard; "data:" = seen in data only. null = not recorded.
 #   data_notes are observations only and are never applied to the rows.
@@ -197,9 +197,67 @@ periods:
       - "P7 (RightTop) weak position response; whiteboard: cable 12 crushed, taped"
       - "PMT 20 (ch 30) on a 15 m signal cable (whiteboard)"
       - "ch 2 (PMT 27), ch 14 (PMT 33), ch 25 (PMT 13) read >= 4000 alone in ~10 % of events (runs 3903-4099)"
+  - name: V2024A
+    runs: [1432, 1502]
+    dates: [2024-12-29, 2025-01-12]
+    status: recorded
+    veto:
+      layout: stack
+      stacks:
+        Rack:            # A-type panels on a 9-shelf rack; slot 1 = top shelf
+          "1": {id:  6, ch: [11, 12], pmt: [ 1,  3], ends: [null, null]}
+          "2": {id:  5, ch: [ 9, 10], pmt: [ 2, 18], ends: [null, null]}
+          "3": {id:  3, ch: [ 5,  6], pmt: [30, 15], ends: [null, null]}
+          "4": {id:  4, ch: [ 7,  8], pmt: [ 4,  5], ends: [null, null]}
+          "5": {id:  2, ch: [ 3,  4], pmt: [24,  9], ends: [null, null]}
+          "6": {id:  1, ch: [ 1,  2], pmt: [38, 27], ends: [null, null]}
+          "7": {id:  7, ch: [13, 14], pmt: [22, 12], ends: [null, null]}
+          "8": {id:  8, ch: [15, 16], pmt: [10,  7], ends: [null, null]}
+          "9": {id:  9, ch: [17, 18], pmt: [ 8, 19], ends: [null, null]}
+        Above:           # runs 1476-1502 only
+          Top: {id: 13, ch: [25, 26], pmt: [20,  6], ends: [null, null]}
+        Unknown:         # B-type panels used alone in runs 1432-1434, 1453-1465
+          - {id: 10, ch: [19, 20], pmt: [28, 29], ends: [null, null]}
+          - {id: 11, ch: [21, 22], pmt: [23, 25], ends: [null, null]}
+          - {id: 12, ch: [23, 24], pmt: [26, 11], ends: [null, null]}
+          - {id: 14, ch: [27, 28], pmt: [16, 17], ends: [null, null]}
+          - {id: 15, ch: [29, 30], pmt: [21, 13], ends: [null, null]}
+    data_notes:
+      - "recorded: runs 1435-1475 A panels only; 1476-1502 A panels + B13 on a holder above the rack, moved along the panels 0-210 cm in 30 cm steps"
+      - "recorded: runs 1432-1434, 1453-1465 B panels only (10/11/14 or 12/13/15); their placement is not recorded"
+      - "recorded: PMT 18 (panel 5) replaced by PMT 32 from run 1445; the DAQ label stays 18"
+      - "recorded: same rack end: PMTs 1, 32, 15, 4, 9, 27, 22, 10, 8 (slots 1-9); other end 3, 2, 30, 5, 24, 38, 12, 7, 19"
+      - "recorded: FADC reads PMTs 1/3 and 8/19 (slots 1 and 9) in runs 1477-1502"
+      - "recorded: run 1466 cable swap, details not recorded"
+      - "B-type ids 10-15 follow the H2025B rows (PMT pair); B13 = PMT 20/6 either way"
+      - "DAQ config of runs 1432 and 1504 lists PMT 39 for ch 5 (30 in the others)"
+  - name: V2025A
+    runs: [1948, 2171]
+    dates: [2025-04-03, 2025-07-21]
+    status: recorded
+    veto:
+      layout: stack
+      stacks:
+        Rack:            # A-type panels; slot 1 = top
+          "1": {id:  9, ch: [null, null], pmt: [ 8, 19], ends: [null, null]}
+          "9": {id:  1, ch: [null, null], pmt: [38, 27], ends: [null, null]}
+        Unknown:         # slots 2-8, order not recorded
+          - {id:  2, ch: [null, null], pmt: [24,  9], ends: [null, null]}
+          - {id:  3, ch: [null, null], pmt: [15, 30], ends: [null, null]}
+          - {id:  4, ch: [null, null], pmt: [ 4,  5], ends: [null, null]}
+          - {id:  5, ch: [null, null], pmt: [32,  2], ends: [null, null]}
+          - {id:  6, ch: [null, null], pmt: [ 1,  3], ends: [null, null]}
+          - {id:  7, ch: [null, null], pmt: [22, 12], ends: [null, null]}
+          - {id:  8, ch: [null, null], pmt: [10,  7], ends: [null, null]}
+    data_notes:
+      - "recorded: trigger = two 160 x 160 x 50 mm scintillators with 2-inch PMTs, one above slot 1 and one below slot 9, moved together along the panels (0-240 cm from the window side)"
+      - "recorded: upper trigger PMT = PMT 14; the other trigger PMT = 36"
+      - "recorded: panels 1 and 9 on FADC (PMTs 38, 27, 8, 19), panels 2-8 on SADC; swaps between FADC and SADC at runs 2036, 2072, 2075, 2080, 2086, 2090, back at 2046; ch left null"
+      - "recorded: panels rearranged between runs 2047 and 2048 (details not recorded); Al profile frame rebuilt and laser-aligned between 2065 and 2066"
+      - "recorded: PMT 32 on panel 5 (DAQ label 18)"
 
 excluded:
-  - {runs: "V2024A, V2025A", reason: "veto panels stacked as a sandwich"}
+  - {runs: "V2024A, V2025A", reason: "stacked test runs (rows above); not detector data"}
   - {runs: "4380-4381", reason: "veto only, no ID; layout not recorded"}
   - {runs: ">= 4382 (labelled Y2026B)", reason: "stacked veto, A-dong container tent"}
   - {runs: "Y2026A, Y2026B 3785-3892", reason: "no SADC data"}
