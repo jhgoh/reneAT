@@ -15,9 +15,9 @@
 #   ends = end of the panel where each PMT sits. ch[i], pmt[i], ends[i] belong together.
 # runs, dates: [first, last]; dates = start dates (run catalog) of the first and last runs in the range that have one.
 # status: confirmed = from records and agrees with data;
-#         yg_template = layout not recorded for the period; Y2026B layout placed by panel PMT pair, checked with data only (see data_notes).
-# data_notes: "recorded:" = photo, sheet or whiteboard; "data:" = seen in data only. null = not recorded.
-#   data_notes are observations only and are never applied to the rows.
+#         yg_template = layout not recorded for the period; Y2026B layout placed by panel PMT pair, checked with data only (see notes).
+# notes: "recorded:" = photo, sheet or whiteboard; "data:" = seen in data only. null = not recorded.
+#   notes are observations only and are never applied to the rows.
 # Keep the Y2026B rows equal to renesim VETO_CHMAP.
 
 periods:
@@ -48,7 +48,7 @@ periods:
           Top:    {id: 11, ch: [23, 24], pmt: [23, 25], ends: [Right, Left]}
           Middle: {id: 12, ch: [21, 22], pmt: [26, 11], ends: [Right, Left]}
           Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [Right, Left]}
-    data_notes:
+    notes:
       - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
       - "LAYOUT FOLLOWS THE Y2026B TEMPLATE rotated by 180 deg about z (Front<->Back, Left<->Right); panels identified by their PMT pair"
       - "recorded: Back wall #11 top, #12 middle, #10 bottom (end-wall photo, wall = Left on the photo right; 2025-03 slide photo, same order); B-serial labels top B2, middle B3"
@@ -88,7 +88,7 @@ periods:
           Top:    {id: 11, ch: [23, 24], pmt: [23, 25], ends: [Right, Left]}
           Middle: {id: 12, ch: [21, 22], pmt: [26, 11], ends: [Right, Left]}
           Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [Right, Left]}
-    data_notes:
+    notes:
       - "ch 9/10 labels 2,18 -> 18,2 from run 1731: label-only change, P5 signal direction unchanged (data)"
       - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
       - "LAYOUT FOLLOWS THE Y2026B TEMPLATE rotated by 180 deg about z (Front<->Back, Left<->Right); panels identified by their PMT pair"
@@ -128,7 +128,7 @@ periods:
           Top:    {id: 12, ch: [21, 22], pmt: [26, 11], ends: [null, null]}
           Middle: {id: 11, ch: [23, 24], pmt: [23, 25], ends: [null, null]}
           Bottom: {id: 10, ch: [19, 20], pmt: [28, 29], ends: [null, null]}
-    data_notes:
+    notes:
       - "data: sky-model scan of all 31104 group->face assignments (groups ch1-6, 7-12, 13-18, 19-24, 25-30; every order): best = this table, its Left<->Right mirror and their Front<->Back swaps (open-field sky cannot tell these apart; Front/Back from ID dt, Left/Right from photos); every other assignment >= 20000 worse in chi2 (chi2/ndf ~ 1200)"
       - "layout from a Hwangchil photo shown in the 2025-12-29 slide (taken earlier, date unknown; on 12-29 the detector was being dismantled): Left PMT boxes top->bottom Veto 7N/8N/9N (N box at the Back end), Back wall chalk top->bottom #12, #11, #10, Right-top box Veto 3"
       - "numbering rule (user): Right bottom->top 1,2,3; Top Right->Left 4,5,6; Left top->bottom 7,8,9; Front not seen (13-15 follow the same rule as Back, top->bottom)"
@@ -163,7 +163,7 @@ periods:
           Top:    {id: 13, ch: [29, 30], pmt: [ 6, 20], ends: [Left,  Right]}
           Middle: {id: 14, ch: [27, 28], pmt: [17, 16], ends: [Left,  Right]}
           Bottom: {id: 15, ch: [25, 26], pmt: [13, 21], ends: [Left,  Right]}
-    data_notes:
+    notes:
       - "PMT 22 (ch 22) was replaced by PMT 33 before run 3903"
   - name: Y2026B
     runs: [3903, 4379]
@@ -192,7 +192,7 @@ periods:
           Top:    {id: 13, ch: [29, 30], pmt: [ 6, 20], ends: [Left,  Right]}
           Middle: {id: 14, ch: [27, 28], pmt: [17, 16], ends: [Left,  Right]}
           Bottom: {id: 15, ch: [25, 26], pmt: [13, 21], ends: [Left,  Right]}
-    data_notes:
+    notes:
       - "P1 (LeftBottom) signal direction opposite to this table (data only, unverified)"
       - "P7 (RightTop) weak position response; whiteboard: cable 12 crushed, taped"
       - "PMT 20 (ch 30) on a 15 m signal cable (whiteboard)"
