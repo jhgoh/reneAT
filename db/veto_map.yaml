@@ -1,4 +1,4 @@
-# RENE veto channel map per period: Hwangchil (H2025B, H2025D) and Yeonggwang (Y2026B).
+# RENE veto channel map per period: Hwangchil (H2025B, H2025D) and Yeonggwang (Y2026A, Y2026B).
 # Every panel is written out; read the rows, never derive them.
 # Period names: H = Hwangchil (open field), Y = Yeonggwang (RENO tunnel hall); -1, -2 = sub-periods.
 # Frame and names = renesim veto geometry, the same at both sites:
@@ -15,6 +15,7 @@
 #   ends = end of the panel where each PMT sits. ch[i], pmt[i], ends[i] belong together.
 # runs, dates: [first, last]; dates = start dates (run catalog) of the first and last runs in the range that have one.
 # status: confirmed = from records and agrees with data;
+#         no_veto = SADC written but no veto signals; layout and stacks empty.
 #         yg_template = layout not recorded for the period; Y2026B layout placed by panel PMT pair, checked with data only (see notes).
 # notes: "recorded:" = photo, sheet or whiteboard; "data:" = seen in data only. null = not recorded.
 #   notes are observations only and are never applied to the rows.
@@ -136,6 +137,24 @@ periods:
       - "data: ch 21/22 top, ch 23/24 middle of the Back wall (agrees; H2025B data do not, so the photo fits H2025D)"
       - "data: Front wall ch 25/26 top; long-panel heights (top+side pairs: Bottom 65 %, Middle 30 %, Top 4 %, as the toy) agree; Left vs Right cannot be told from data (open field)"
       - "ends left null (DAQ label order within a pair is not reliable)"
+  - name: Y2026A
+    runs: [3466, 3783]
+    dates: [2026-02-03, 2026-03-13]
+    status: no_veto
+    veto:
+      layout: null
+      stacks: {}
+    notes:
+      - "data: SADC branches written but empty (S_ADC max < 40 in sampled run 3600)"
+  - name: Y2026B-3785
+    runs: [3785, 3892]
+    dates: [2026-03-30, 2026-04-14]
+    status: no_veto
+    veto:
+      layout: null
+      stacks: {}
+    notes:
+      - "data: SADC branches written but empty (S_ADC max < 40 in sampled runs 3785, 3850)"
   - name: Y2026B-3893
     runs: [3893, 3902]
     dates: [2026-04-14, 2026-04-14]
@@ -202,5 +221,4 @@ excluded:
   - {runs: "V2024A, V2025A", reason: "veto panels stacked as a sandwich"}
   - {runs: "4380-4381", reason: "veto only, no ID; layout not recorded"}
   - {runs: ">= 4382 (labelled Y2026B)", reason: "stacked veto, A-dong container tent"}
-  - {runs: "Y2026A, Y2026B 3785-3892", reason: "no SADC data"}
 # end
